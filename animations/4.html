@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP04 MSTP 多实例，先同一个域</title>
+<style>
+:root{--bg:#0E1621;--p:#151F2C;--p2:#1B2836;--ln:#26374A;--ink:#E8EEF5;--dim:#8FA0B3;--cy:#35C4B5;--am:#F5A524;--rd:#E5443B;--bl:#4C8DFF}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#05080C;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;cursor:none}
+#stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;transform-origin:center;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#hd{position:absolute;left:64px;top:26px;font-size:20px;color:var(--cy);letter-spacing:.2em}
+#ht{position:absolute;left:64px;top:58px;font-size:34px;font-weight:700}
+.dev{position:absolute;background:var(--p2);border:1px solid var(--ln);border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;gap:2px;z-index:5}
+.dev .n{font-size:21px;font-weight:600}.dev .s{font-size:14px;color:var(--dim)}
+.box{position:absolute;background:var(--p);border:1px solid var(--ln);border-radius:14px;z-index:2;padding:20px 24px}
+.chip{position:absolute;padding:8px 14px;border-radius:10px;font-size:20px;font-weight:600;background:var(--p);border:1px solid var(--ln);z-index:6;white-space:nowrap}
+.cy{color:var(--cy);border-color:#2A6E68}.am{color:var(--am);border-color:#7A5A18}.rd{color:var(--rd);border-color:#6E2A28}.bl{color:var(--bl);border-color:#2C4C86}
+.prop{position:absolute;left:110px;top:150px;width:1700px;font-size:30px;line-height:1.5;color:var(--am);font-weight:600;z-index:8}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none}
+.ln2{fill:none;stroke:#42586E;stroke-width:3}
+.cy2{fill:none;stroke:var(--cy);stroke-width:5}
+.bl2{fill:none;stroke:var(--bl);stroke-width:5}
+.rd2{fill:none;stroke:var(--rd);stroke-width:5;stroke-dasharray:9 9}
+#sub{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:38px;color:#F2F6FA;z-index:20}
+#sub span{background:rgba(6,10,16,.55);padding:6px 18px;border-radius:10px}
+#sub.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hd">第 04 集　·　MSTP</div>
+  <div id="ht">多实例，先同一个域</div>
+
+  <div id="prop" class="prop">region-name、revision-level、VLAN-实例映射三者一致的交换机属同一 MST 域；域内每实例独立算树，VLAN10/20 走 MST1，VLAN30 走 MST2，同一 Trunk 对不同 VLAN 状态不同。</div>
+
+  <div id="l1" class="dev" style="left:420px;top:300px;width:230px;height:86px"><div class="n">LSW1</div><div class="s">MST1 根</div></div>
+  <div id="l2" class="dev" style="left:1270px;top:300px;width:230px;height:86px"><div class="n">LSW2</div><div class="s">MST2 根</div></div>
+  <div id="l3" class="dev" style="left:420px;top:640px;width:230px;height:86px"><div class="n">LSW3</div><div class="s">接入</div></div>
+  <div id="l4" class="dev" style="left:1270px;top:640px;width:230px;height:86px"><div class="n">LSW4</div><div class="s">接入</div></div>
+  <div id="p1" class="dev" style="left:130px;top:480px;width:210px;height:70px"><div class="n">PC1</div><div class="s">VLAN 10</div></div>
+  <div id="p2" class="dev" style="left:1580px;top:480px;width:210px;height:70px"><div class="n">PC2</div><div class="s">VLAN 20</div></div>
+  <div id="p3" class="dev" style="left:130px;top:820px;width:210px;height:70px"><div class="n">PC3</div><div class="s">VLAN 30</div></div>
+
+  <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+    <path id="t12" class="ln2" d="M650 343 L1270 343"/>
+    <path id="t13" class="ln2" d="M535 386 L535 640"/>
+    <path id="t24" class="ln2" d="M1385 386 L1385 640"/>
+    <path id="t34" class="ln2" d="M650 686 L1270 686"/>
+    <path id="a1" class="ln2" d="M340 518 L420 370"/>
+    <path id="a2" class="ln2" d="M1490 518 L1270 370"/>
+    <path id="a3" class="ln2" d="M340 842 L420 690"/>
+  </svg>
+
+  <div id="cReg" class="chip cy" style="left:700px;top:250px;font-size:20px">同一 MST 域：gdcp</div>
+  <div id="i1" class="chip cy" style="left:330px;top:242px;font-size:18px">实例 1：VLAN 10、20</div>
+  <div id="i2" class="chip bl" style="left:1350px;top:242px;font-size:18px">实例 2：VLAN 30</div>
+  <div id="r1" class="chip am" style="left:520px;top:400px;font-size:18px">根：LSW1</div>
+  <div id="r2" class="chip am" style="left:1370px;top:400px;font-size:18px">根：LSW2</div>
+  <div id="tr1" class="chip am" style="left:800px;top:900px;font-size:21px">同一 Trunk：VLAN 10/20 走这边，VLAN 30 走那边</div>
+
+  <div id="rv" class="chip rd" style="left:760px;top:560px;font-size:20px">只改一处：LSW4 revision-level 0 → 1</div>
+  <div id="rv2" class="chip rd" style="left:1370px;top:740px;font-size:20px">不在这个域里了</div>
+  <div id="rv3" class="chip rd" style="left:800px;top:900px;font-size:20px">实例映射失效，分流消失</div>
+
+  <div id="s5a" class="box" style="left:120px;top:250px;width:800px;height:240px;border-color:#2A6E68">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">域一致</div>
+    <div style="font-size:28px;margin-top:24px;color:var(--ink)">MST1 走 LSW1，MST2 走 LSW2</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">两条上行一起用</div>
+  </div>
+  <div id="s5b" class="box" style="left:1000px;top:250px;width:800px;height:240px;border-color:#6E2A28">
+    <div style="font-size:24px;color:var(--rd);font-weight:600">域裂开</div>
+    <div style="font-size:28px;margin-top:24px;color:var(--ink)">映射失效，只剩一棵树</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">另一条上行又闲了</div>
+  </div>
+
+  <div id="s6a" class="box" style="left:120px;top:270px;width:800px;height:210px">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">多实例的前提</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">域名、版本、映射，三样都一致</div>
+  </div>
+  <div id="s6b" class="box" style="left:1000px;top:270px;width:800px;height:210px;border-color:#6E2A28">
+    <div style="font-size:24px;color:var(--rd);font-weight:600">边界</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">域一裂，成员回到默认，映射全部失效</div>
+  </div>
+  <div id="s6c" class="chip am" style="left:120px;top:560px;font-size:22px">下一集：用户报文进运营商网，会多一层标签</div>
+
+  <div id="sub" class="off"><span></span></div>
+</div>
+<script>
+const TOTAL=240.0;
+const E=id=>document.getElementById(id),TR=[],track=(i,k)=>TR.push([E(i),k]);
+track('prop',[[6.0,{o:0}],[6.8,{o:1}],[28.6,{o:1}],[29.2,{o:0}],[91.0,{o:0}],[91.8,{o:1}],[98.5,{o:1}],[99.1,{o:0}],[217.0,{o:0}],[217.8,{o:1}],[231.0,{o:1}]]);
+['l1','l2','l3','l4','p1','p2','p3'].forEach((id,i)=>track(id,[[6.2+i*0.2,{o:0,y:12}],[7.4+i*0.2,{o:1,y:0}],[145.0,{o:1}],[145.6,{o:0}]]));
+['t12','t13','t24','t34','a1','a2','a3'].forEach((id,i)=>track(id,[[8.2+i*0.1,{o:0}],[9.0+i*0.1,{o:.75}],[145.0,{o:.75}],[145.6,{o:0}]]));
+track('cReg',[[35.9,{o:0,y:-8}],[36.7,{o:1,y:0}],[91.0,{o:1}],[91.5,{o:0}]]);
+track('i1',[[49.9,{o:0}],[50.7,{o:1}],[91.0,{o:1}],[91.5,{o:0}]]);
+track('i2',[[49.9,{o:0}],[50.7,{o:1}],[91.0,{o:1}],[91.5,{o:0}]]);
+track('r1',[[56.9,{o:0,y:8}],[57.7,{o:1,y:0}],[91.0,{o:1}],[91.5,{o:0}]]);
+track('r2',[[63.9,{o:0,y:8}],[64.7,{o:1,y:0}],[91.0,{o:1}],[91.5,{o:0}]]);
+track('tr1',[[84.9,{o:0,y:8}],[85.7,{o:1,y:0}],[98.5,{o:1}],[99.1,{o:0}]]);
+track('rv',[[98.9,{o:0,s:.94}],[99.7,{o:1,s:1}],[145.0,{o:1}],[145.6,{o:0}]]);
+track('rv2',[[112.9,{o:0}],[113.7,{o:1}],[145.0,{o:1}],[145.6,{o:0}]]);
+track('rv3',[[126.9,{o:0}],[127.7,{o:1}],[145.0,{o:1}],[145.6,{o:0}]]);
+track('s5a',[[154.9,{o:0,x:16}],[155.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s5b',[[154.9,{o:0,x:-16}],[155.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s6a',[[189.9,{o:0,y:14}],[190.7,{o:1,y:0}],[237.0,{o:1}]]);
+track('s6b',[[196.9,{o:0,y:14}],[197.7,{o:1,y:0}],[237.0,{o:1}]]);
+track('s6c',[[231.9,{o:0,y:8}],[232.7,{o:1,y:0}],[237.0,{o:1}]]);
+
+const NARR=[
+ [6.5,11.2,'三个 VLAN：10、20、30，分别属于三个部门。'],
+ [11.6,16.4,'上一集 RSTP 把所有 VLAN 放在一棵树里。'],
+ [16.8,22.2,'一棵树就只留一条路，另一条链路闲着。'],
+ [22.6,29.0,'命题：region-name、revision-level、VLAN-实例映射三者一致的交换机属同一 MST 域；域内每实例独立算树，VLAN10/20 走 MST1，VLAN30 走 MST2，同一 Trunk 对不同 VLAN 状态不同。'],
+ [29.4,35.5,'要分家，先得在同一本户口里。'],
+ [35.9,42.5,'这个户口叫 MST 域：域名、版本、VLAN 与实例的对应，三样都一样。'],
+ [42.9,49.5,'域里开出两个实例。'],
+ [49.9,56.5,'实例 1 管 VLAN 10 和 20，实例 2 管 VLAN 30。'],
+ [56.9,63.5,'实例 1 的根桥选 LSW1。'],
+ [63.9,70.5,'实例 2 的根桥选 LSW2。'],
+ [70.9,77.5,'每一个实例，各自算一棵树。'],
+ [77.9,84.5,'于是 VLAN 10/20 的流量走 LSW1，VLAN 30 的流量走 LSW2。'],
+ [84.9,91.5,'同一个 Trunk，对不同的 VLAN，端口状态可以不一样。'],
+ [91.9,98.5,'命题再说一遍：域内每实例独立算树，VLAN 10/20 走 MST1，VLAN 30 走 MST2。'],
+ [98.9,105.5,'现在改一个条件：把 LSW4 的 revision-level 从 0 改成 1。'],
+ [105.9,112.5,'它的域名没变，映射也没变。'],
+ [112.9,119.5,'可版本号对不上，它就不是这个域的成员了。'],
+ [119.9,126.5,'域裂了：它只能按不映射 VLAN 的方式算树。'],
+ [126.9,133.5,'两个实例，在它身上只剩一个。'],
+ [133.9,140.5,'分流消失，两条上行又只能走一条。'],
+ [140.9,147.5,'这一步按假设值处理，角标标出来。'],
+ [147.9,154.5,'改回去：revision-level 回到 0。'],
+ [154.9,161.5,'它又回到同一个域，两个实例在它身上恢复。'],
+ [161.9,168.5,'分屏对照：域一致时分流，域裂时只走一条。'],
+ [168.9,175.5,'所以 MSTP 的多实例，先得是同一个域。'],
+ [175.9,182.5,'域不一致，实例再多，也是各算各的。'],
+ [182.9,189.5,'边界：域一旦裂开，成员回到默认状态，VLAN 映射全部失效。'],
+ [189.9,196.5,'所以配置时三件事要一起改：域名、版本、映射。'],
+ [196.9,203.5,'少改一样，就裂了。'],
+ [203.9,210.5,'回头看：三个 VLAN，被两个实例分成两棵树。'],
+ [210.9,217.5,'同一根 Trunk 上，不同 VLAN 端口状态不同。'],
+ [217.9,224.5,'命题收束：region-name、revision-level、VLAN-实例映射三者一致的交换机属同一 MST 域；域内每实例独立算树，VLAN10/20 走 MST1，VLAN30 走 MST2，同一 Trunk 对不同 VLAN 状态不同。'],
+ [224.9,231.5,'两台汇聚，各当一半的根。'],
+ [231.9,238.5,'下一集：用户报文进运营商网，会多一层标签。']
+];
+const S={t:0,play:true,subs:false};let T0=performance.now();
+function r(t){for(const[el,ks]of TR){if(!el)continue;let a=ks[0],b=ks[0];if(t<=ks[0][0])a=b=ks[0];else if(t>=ks[ks.length-1][0])a=b=ks[ks.length-1];else for(let i=0;i<ks.length-1;i++)if(t>=ks[i][0]&&t<=ks[i+1][0]){a=ks[i];b=ks[i+1];break}let p=b[0]===a[0]?1:(t-a[0])/(b[0]-a[0]);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const A=a[1],B=b[1],o0=A.o??1,o1=B.o??A.o??1,x0=A.x??0,x1=B.x??A.x??0,y0=A.y??0,y1=B.y??A.y??0,s0=A.s??1,s1=B.s??A.s??1;el.style.opacity=o0+(o1-o0)*p;el.style.transform=`translate(${x0+(x1-x0)*p}px,${y0+(y1-y0)*p}px) scale(${s0+(s1-s0)*p})`;}}
+function fit(){E('stage').style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`}
+addEventListener('resize',fit);
+function tick(n){if(S.play){S.t=(n-T0)/1000;if(S.t>=TOTAL){S.t=TOTAL;S.play=false}}r(S.t);const sb=E('sub');if(S.subs){sb.classList.remove('off');let c='';for(const[a,b,x]of NARR)if(S.t>=a&&S.t<=b){c=x;break}sb.firstElementChild.textContent=c;sb.style.opacity=c?1:0}else sb.classList.add('off');requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){S.play=!S.play;if(S.play)T0=performance.now()-S.t*1000;e.preventDefault()}if(k==='r'){S.t=0;S.play=true;T0=performance.now()}if(k==='s')S.subs=!S.subs;if(k==='f'){const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen()}});
+(function(){fit();const q=new URLSearchParams(location.search);S.subs=q.get('subs')==='1';if(q.get('t')!==null){S.t=parseFloat(q.get('t'));if(q.get('pause')==='1')S.play=false;T0=performance.now()-S.t*1000}r(S.t);requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>

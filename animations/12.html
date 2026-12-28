@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP12 IS-IS DIS 与 LSDB 同步</title>
+<style>
+:root{--bg:#0E1621;--p:#151F2C;--p2:#1B2836;--ln:#26374A;--ink:#E8EEF5;--dim:#8FA0B3;--cy:#35C4B5;--am:#F5A524;--rd:#E5443B;--bl:#4C8DFF}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#05080C;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;cursor:none}
+#stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;transform-origin:center;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#hd{position:absolute;left:64px;top:26px;font-size:20px;color:var(--cy);letter-spacing:.2em}
+#ht{position:absolute;left:64px;top:58px;font-size:34px;font-weight:700}
+.dev{position:absolute;background:var(--p2);border:1px solid var(--ln);border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;gap:2px;z-index:5}
+.dev .n{font-size:21px;font-weight:600}.dev .s{font-size:14px;color:var(--dim)}
+.box{position:absolute;background:var(--p);border:1px solid var(--ln);border-radius:14px;z-index:2;padding:18px 22px}
+.chip{position:absolute;padding:8px 14px;border-radius:10px;font-size:20px;font-weight:600;background:var(--p);border:1px solid var(--ln);z-index:6;white-space:nowrap}
+.cy{color:var(--cy);border-color:#2A6E68}.am{color:var(--am);border-color:#7A5A18}.rd{color:var(--rd);border-color:#6E2A28}.bl{color:var(--bl);border-color:#2C4C86}
+.prop{position:absolute;left:110px;top:150px;width:1700px;font-size:27px;line-height:1.5;color:var(--am);font-weight:600;z-index:8}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none}
+.ln2{fill:none;stroke:#42586E;stroke-width:3}
+.rd2{fill:none;stroke:var(--rd);stroke-width:5;stroke-dasharray:9 9}
+.am2{fill:none;stroke:var(--am);stroke-width:5}
+#sub{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:38px;color:#F2F6FA;z-index:20}
+#sub span{background:rgba(6,10,16,.55);padding:6px 18px;border-radius:10px}
+#sub.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hd">第 12 集　·　IS-IS DIS 与 LSDB</div>
+  <div id="ht">同一段链路，先把账对齐</div>
+
+  <div id="prop" class="prop">广播型链路上，IS-IS 由优先级最高者当选 DIS，DIS 周期发 CSNP 描述本链路 LSDB，其余路由器据此比对补齐，使同链路 LSDB 一致。</div>
+
+  <div id="lan" class="box" style="left:260px;top:320px;width:1400px;height:240px;border-color:#2E4A5F">
+    <div style="font-size:20px;color:var(--am);font-weight:600">广播链路 10.0.45.0/24</div>
+  </div>
+  <div id="r4" class="dev" style="left:360px;top:390px;width:280px;height:96px"><div class="n">AR4</div><div class="s">优先级 64　L2</div></div>
+  <div id="r5" class="dev" style="left:860px;top:390px;width:280px;height:96px"><div class="n">AR5</div><div class="s">优先级 64　L2</div></div>
+  <div id="r6" class="dev" style="left:1360px;top:390px;width:280px;height:96px"><div class="n">AR6</div><div class="s">优先级 64　L2</div></div>
+
+  <div id="dis" class="chip am" style="left:360px;top:290px;font-size:19px">DIS：AR4</div>
+  <div id="csnp" class="chip cy" style="left:520px;top:600px;font-size:19px">DIS 周期发 CSNP：清单</div>
+  <div id="cmp" class="chip cy" style="left:900px;top:600px;font-size:19px">其余路由器比对 → PSNP 请求 → 补齐</div>
+  <div id="ok" class="chip cy" style="left:520px;top:660px;font-size:19px">同链路 LSDB 一致</div>
+
+  <div id="s4a" class="chip rd" style="left:520px;top:600px;font-size:19px">只改一处：抑制 DIS 的 CSNP</div>
+  <div id="s4b" class="chip rd" style="left:900px;top:600px;font-size:19px">新路由器 AR6 接进来</div>
+  <div id="s4c" class="chip rd" style="left:520px;top:660px;font-size:19px">没比对、没补齐 → LSDB 缺项</div>
+  <div id="s4d" class="chip rd" style="left:900px;top:660px;font-size:19px">缺的 LSP 对应的路由，算不出来</div>
+
+  <div id="s5a" class="box" style="left:120px;top:250px;width:800px;height:240px;border-color:#6E2A28">
+    <div style="font-size:24px;color:var(--rd);font-weight:600">没有 CSNP</div>
+    <div style="font-size:25px;margin-top:24px;color:var(--ink)">新路由器不知道缺什么</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">LSDB 缺项，路由缺失</div>
+  </div>
+  <div id="s5b" class="box" style="left:1000px;top:250px;width:800px;height:240px;border-color:#2A6E68">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">有 CSNP</div>
+    <div style="font-size:25px;margin-top:24px;color:var(--ink)">比对、请求、补齐</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">同链路 LSDB 一致</div>
+  </div>
+
+  <div id="s6a" class="box" style="left:120px;top:270px;width:800px;height:210px">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">DIS 的作用</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">这条链路上的记账员</div>
+  </div>
+  <div id="s6b" class="box" style="left:1000px;top:270px;width:800px;height:210px;border-color:#7A5A18">
+    <div style="font-size:24px;color:var(--am);font-weight:600">边界</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">每段链路各选各的 DIS</div>
+  </div>
+  <div id="s6c" class="chip am" style="left:120px;top:560px;font-size:22px">下一集：两个协议域，互相引入</div>
+
+  <div id="sub" class="off"><span></span></div>
+</div>
+<script>
+const TOTAL=205.0;
+const E=id=>document.getElementById(id),TR=[],track=(i,k)=>TR.push([E(i),k]);
+track('prop',[[6.0,{o:0}],[6.8,{o:1}],[28.6,{o:1}],[29.2,{o:0}],[92.0,{o:0}],[92.8,{o:1}],[99.0,{o:1}],[99.6,{o:0}],[176.0,{o:0}],[176.8,{o:1}],[189.0,{o:1}]]);
+['lan','r4','r5','r6'].forEach((id,i)=>track(id,[[6.2+i*0.2,{o:0,y:12}],[7.4+i*0.2,{o:1,y:0}],[150.0,{o:1}],[150.6,{o:0}]]));
+track('dis',[[35.9,{o:0,y:8}],[36.7,{o:1,y:0}],[120.0,{o:1}],[120.6,{o:0}]]);
+track('csnp',[[42.9,{o:0}],[43.7,{o:1}],[120.0,{o:1}],[120.6,{o:0}]]);
+track('cmp',[[49.9,{o:0}],[50.7,{o:1}],[120.0,{o:1}],[120.6,{o:0}]]);
+track('ok',[[56.9,{o:0}],[57.7,{o:1}],[120.0,{o:1}],[120.6,{o:0}]]);
+track('s4a',[[91.9,{o:0,s:.94}],[92.7,{o:1,s:1}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('s4b',[[91.9,{o:0}],[92.7,{o:1}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('s4c',[[112.9,{o:0}],[113.7,{o:1}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('s4d',[[119.9,{o:0}],[120.7,{o:1}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('s5a',[[154.9,{o:0,x:16}],[155.8,{o:1,x:0}],[175.0,{o:1}],[175.6,{o:0}]]);
+track('s5b',[[154.9,{o:0,x:-16}],[155.8,{o:1,x:0}],[175.0,{o:1}],[175.6,{o:0}]]);
+track('s6a',[[175.9,{o:0,y:14}],[176.7,{o:1,y:0}],[203.0,{o:1}]]);
+track('s6b',[[182.9,{o:0,y:14}],[183.7,{o:1,y:0}],[203.0,{o:1}]]);
+track('s6c',[[196.9,{o:0,y:8}],[197.7,{o:1,y:0}],[203.0,{o:1}]]);
+
+const NARR=[
+ [6.5,11.2,'上一集是 OSPF 引入静态路由。这一集回到 IS-IS，看一条链路。'],
+ [11.6,16.4,'IS-IS 在广播型链路上，每段选一个 DIS。'],
+ [16.8,22.2,'命题：广播型链路上，IS-IS 由优先级最高者当选 DIS，DIS 周期发 CSNP 描述本链路 LSDB，其余路由器据此比对补齐，使同链路 LSDB 一致。'],
+ [22.6,29.0,'看 10.0.45.0/24 这段：AR4、AR5、AR6。'],
+ [29.4,35.5,'三台优先级默认都是 64。'],
+ [35.9,42.5,'优先级相同，比 MAC，大的当。'],
+ [42.9,49.5,'这一段选出的 DIS 是 AR4。'],
+ [49.9,56.5,'DIS 每隔一段时间，发一次 CSNP。'],
+ [56.9,63.5,'CSNP 是一张清单：本链路有哪些 LSP。'],
+ [63.9,70.5,'其他路由器拿自己的 LSDB 对一遍。'],
+ [70.9,77.5,'缺的，发 PSNP 去请求。'],
+ [77.9,84.5,'对方回 LSP，补齐。'],
+ [84.9,91.5,'于是同一条链路上，LSDB 一致。'],
+ [91.9,98.5,'命题再说一遍：DIS 发清单，大家比对补齐。'],
+ [98.9,105.5,'现在改一个条件：把 DIS 的 CSNP 发出去这一步抑制掉。'],
+ [105.9,112.5,'新路由器 AR6 接进这条链路。'],
+ [112.9,119.5,'它没收到 CSNP，不知道缺什么。'],
+ [119.9,126.5,'它也不发请求，LSDB 就缺项。'],
+ [126.9,133.5,'缺的 LSP 对应的路由，它算不出来。'],
+ [133.9,140.5,'路由缺失。'],
+ [140.9,147.5,'这就是唯一的关键条件：DIS 的 CSNP。'],
+ [147.9,154.5,'改回去：恢复 CSNP。'],
+ [154.9,161.5,'新路由器比对、请求、补齐。'],
+ [161.9,168.5,'分屏：有 CSNP 就齐，没有就缺。'],
+ [168.9,175.5,'所以 DIS 不是主，它是这段链路上的记账员。'],
+ [175.9,182.5,'边界：DIS 每段各选各的，只对广播链路有意义。'],
+ [182.9,189.5,'回头看：优先级选 DIS，CSNP 列清单，大家补齐。'],
+ [189.9,196.5,'命题收束：广播型链路上，IS-IS 由优先级最高者当选 DIS，DIS 周期发 CSNP 描述本链路 LSDB，其余路由器据此比对补齐，使同链路 LSDB 一致。'],
+ [196.9,203.5,'下一集：两个协议域，互相引入。']
+];
+const S={t:0,play:true,subs:false};let T0=performance.now();
+function r(t){for(const[el,ks]of TR){if(!el)continue;let a=ks[0],b=ks[0];if(t<=ks[0][0])a=b=ks[0];else if(t>=ks[ks.length-1][0])a=b=ks[ks.length-1];else for(let i=0;i<ks.length-1;i++)if(t>=ks[i][0]&&t<=ks[i+1][0]){a=ks[i];b=ks[i+1];break}let p=b[0]===a[0]?1:(t-a[0])/(b[0]-a[0]);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const A=a[1],B=b[1],o0=A.o??1,o1=B.o??A.o??1,x0=A.x??0,x1=B.x??A.x??0,y0=A.y??0,y1=B.y??A.y??0,s0=A.s??1,s1=B.s??A.s??1;el.style.opacity=o0+(o1-o0)*p;el.style.transform=`translate(${x0+(x1-x0)*p}px,${y0+(y1-y0)*p}px) scale(${s0+(s1-s0)*p})`;}}
+function fit(){E('stage').style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`}
+addEventListener('resize',fit);
+function tick(n){if(S.play){S.t=(n-T0)/1000;if(S.t>=TOTAL){S.t=TOTAL;S.play=false}}r(S.t);const sb=E('sub');if(S.subs){sb.classList.remove('off');let c='';for(const[a,b,x]of NARR)if(S.t>=a&&S.t<=b){c=x;break}sb.firstElementChild.textContent=c;sb.style.opacity=c?1:0}else sb.classList.add('off');requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){S.play=!S.play;if(S.play)T0=performance.now()-S.t*1000;e.preventDefault()}if(k==='r'){S.t=0;S.play=true;T0=performance.now()}if(k==='s')S.subs=!S.subs;if(k==='f'){const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen()}});
+(function(){fit();const q=new URLSearchParams(location.search);S.subs=q.get('subs')==='1';if(q.get('t')!==null){S.t=parseFloat(q.get('t'));if(q.get('pause')==='1')S.play=false;T0=performance.now()-S.t*1000}r(S.t);requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP11 OSPF 引入静态路由</title>
+<style>
+:root{--bg:#0E1621;--p:#151F2C;--p2:#1B2836;--ln:#26374A;--ink:#E8EEF5;--dim:#8FA0B3;--cy:#35C4B5;--am:#F5A524;--rd:#E5443B;--bl:#4C8DFF}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#05080C;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;cursor:none}
+#stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;transform-origin:center;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#hd{position:absolute;left:64px;top:26px;font-size:20px;color:var(--cy);letter-spacing:.2em}
+#ht{position:absolute;left:64px;top:58px;font-size:34px;font-weight:700}
+.dev{position:absolute;background:var(--p2);border:1px solid var(--ln);border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;gap:2px;z-index:5}
+.dev .n{font-size:21px;font-weight:600}.dev .s{font-size:14px;color:var(--dim)}
+.box{position:absolute;background:var(--p);border:1px solid var(--ln);border-radius:14px;z-index:2;padding:18px 22px}
+.chip{position:absolute;padding:8px 14px;border-radius:10px;font-size:20px;font-weight:600;background:var(--p);border:1px solid var(--ln);z-index:6;white-space:nowrap}
+.cy{color:var(--cy);border-color:#2A6E68}.am{color:var(--am);border-color:#7A5A18}.rd{color:var(--rd);border-color:#6E2A28}.bl{color:var(--bl);border-color:#2C4C86}
+.prop{position:absolute;left:110px;top:150px;width:1700px;font-size:28px;line-height:1.5;color:var(--am);font-weight:600;z-index:8}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none}
+.ln2{fill:none;stroke:#42586E;stroke-width:3}
+.rd2{fill:none;stroke:var(--rd);stroke-width:5;stroke-dasharray:9 9}
+.cy2{fill:none;stroke:var(--cy);stroke-width:5}
+#sub{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:38px;color:#F2F6FA;z-index:20}
+#sub span{background:rgba(6,10,16,.55);padding:6px 18px;border-radius:10px}
+#sub.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hd">第 11 集　·　OSPF 引入静态路由</div>
+  <div id="ht">把内网路由，带进 OSPF</div>
+
+  <div id="prop" class="prop">OSPF 用 import-route static 把静态路由以 Type-5 LSA 泛洪到普通区域，外部默认 Type-2、开销不累加内部代价；区域内设备靠它到非 OSPF 网段。</div>
+
+  <div id="lsw" class="dev" style="left:260px;top:300px;width:420px;height:104px"><div class="n">LSW1（三层交换机）</div><div class="s">vlanif 10　192.168.10.254/24</div><div class="s">vlanif 20　192.168.20.254/24</div></div>
+  <div id="pc1" class="dev" style="left:260px;top:510px;width:200px;height:70px"><div class="n">PC1</div><div class="s">192.168.10.1</div></div>
+  <div id="pc2" class="dev" style="left:480px;top:510px;width:200px;height:70px"><div class="n">PC2</div><div class="s">192.168.20.1</div></div>
+  <div id="ar1" class="dev" style="left:820px;top:300px;width:280px;height:96px"><div class="n">AR1</div><div class="s">10.0.1.1/30　·　10.0.13.1/24</div></div>
+  <div id="os" class="box" style="left:1220px;top:290px;width:620px;height:120px;border-color:#7A5A18">
+    <div style="font-size:20px;color:var(--am);font-weight:600">OSPF 10　·　Area 0</div>
+    <div style="font-size:19px;margin-top:10px;color:var(--dim)">AR2 · AR3 · 区域里其他路由器</div>
+  </div>
+
+  <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+    <path id="l1" class="ln2" d="M470 404 L900 348"/>
+    <path id="l2" class="ln2" d="M1100 360 L1220 350"/>
+    <path id="l3" class="ln2" d="M360 510 L400 404"/>
+    <path id="l4" class="ln2" d="M580 510 L540 404"/>
+    <path id="static" class="cy2" d="M900 330 L470 380" style="opacity:0"/>
+  </svg>
+
+  <div id="cStatic" class="chip cy" style="left:240px;top:640px;font-size:19px">静态路由：192.168.10.0/24、192.168.20.0/24 → 下一跳 LSW1</div>
+  <div id="cImp" class="chip cy" style="left:820px;top:250px;font-size:20px">import-route static</div>
+  <div id="cT5" class="chip am" style="left:1220px;top:440px;font-size:20px">Type-5 LSA 泛洪到普通区域</div>
+  <div id="cT2" class="chip am" style="left:1220px;top:500px;font-size:20px">外部默认 Type-2 · 不累加内部代价</div>
+
+  <div id="s4a" class="chip rd" style="left:820px;top:250px;font-size:20px">只改一处：撤掉 import-route static</div>
+  <div id="s4b" class="chip rd" style="left:1220px;top:440px;font-size:20px">Type-5 LSA 消失</div>
+  <div id="s4c" class="chip rd" style="left:1220px;top:500px;font-size:20px">其他路由器学不到这两段内网</div>
+
+  <div id="s5a" class="box" style="left:120px;top:250px;width:800px;height:240px;border-color:#2A6E68">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">有 import-route</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">两张表里都有 192.168.10/20</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">全网可达</div>
+  </div>
+  <div id="s5b" class="box" style="left:1000px;top:250px;width:800px;height:240px;border-color:#6E2A28">
+    <div style="font-size:24px;color:var(--rd);font-weight:600">撤掉 import-route</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">区域里没有这两条外部路由</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">内网不可达</div>
+  </div>
+
+  <div id="s6a" class="box" style="left:120px;top:270px;width:800px;height:210px">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">引入这一步</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">外部路由 → Type-5 LSA</div>
+  </div>
+  <div id="s6b" class="box" style="left:1000px;top:270px;width:800px;height:210px;border-color:#7A5A18">
+    <div style="font-size:24px;color:var(--am);font-weight:600">边界</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">Type-5 只泛洪到普通区域，Stub / NSSA 另算</div>
+  </div>
+  <div id="s6c" class="chip am" style="left:120px;top:560px;font-size:22px">下一集：两台边界，双向引入</div>
+
+  <div id="sub" class="off"><span></span></div>
+</div>
+<script>
+const TOTAL=220.0;
+const E=id=>document.getElementById(id),TR=[],track=(i,k)=>TR.push([E(i),k]);
+track('prop',[[6.0,{o:0}],[6.8,{o:1}],[28.6,{o:1}],[29.2,{o:0}],[91.5,{o:0}],[92.3,{o:1}],[98.0,{o:1}],[98.6,{o:0}],[203.5,{o:0}],[204.3,{o:1}],[217.0,{o:1}]]);
+['lsw','pc1','pc2','ar1','os'].forEach((id,i)=>track(id,[[6.2+i*0.2,{o:0,y:12}],[7.4+i*0.2,{o:1,y:0}],[155.0,{o:1}],[155.6,{o:0}]]));
+['l1','l2','l3','l4'].forEach((id,i)=>track(id,[[8.2+i*0.12,{o:0}],[9.0+i*0.12,{o:.75}],[155.0,{o:.75}],[155.6,{o:0}]]));
+track('cStatic',[[42.9,{o:0,y:8}],[43.7,{o:1,y:0}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('static',[[42.9,{o:0}],[43.9,{o:.8}],[155.0,{o:.8}],[155.6,{o:0}]]);
+track('cImp',[[49.9,{o:0,s:.94}],[50.7,{o:1,s:1}],[112.0,{o:1}],[112.6,{o:0}]]);
+track('cT5',[[63.9,{o:0,y:8}],[64.7,{o:1,y:0}],[112.0,{o:1}],[112.6,{o:0}]]);
+track('cT2',[[77.9,{o:0,y:8}],[78.7,{o:1,y:0}],[112.0,{o:1}],[112.6,{o:0}]]);
+track('s4a',[[98.9,{o:0,s:.94}],[99.7,{o:1,s:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('s4b',[[112.9,{o:0}],[113.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('s4c',[[119.9,{o:0}],[120.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('s5a',[[161.9,{o:0,x:16}],[162.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s5b',[[161.9,{o:0,x:-16}],[162.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s6a',[[189.9,{o:0,y:14}],[190.7,{o:1,y:0}],[217.0,{o:1}]]);
+track('s6b',[[196.9,{o:0,y:14}],[197.7,{o:1,y:0}],[217.0,{o:1}]]);
+track('s6c',[[210.9,{o:0,y:8}],[211.7,{o:1,y:0}],[217.0,{o:1}]]);
+
+const NARR=[
+ [6.5,11.2,'园区里有一台三层交换机 LSW1，下面挂着两段内网。'],
+ [11.6,16.4,'192.168.10.0/24 和 192.168.20.0/24。'],
+ [16.8,22.2,'它上面接一台路由器 AR1，再往外是 OSPF 10 的骨干。'],
+ [22.6,29.0,'命题：OSPF 用 import-route static 把静态路由以 Type-5 LSA 泛洪到普通区域，外部默认 Type-2、开销不累加内部代价；区域内设备靠它到非 OSPF 网段。'],
+ [29.4,35.5,'让 OSPF 知道这两段内网，有两条路。'],
+ [35.9,42.5,'一条：在 OSPF 里宣告。可 LSW1 不跑 OSPF。'],
+ [42.9,49.5,'另一条：LSW1 指一条默认路由给 AR1，AR1 用静态路由指回这两段。'],
+ [49.9,56.5,'再在 AR1 上，把静态路由重分布进 OSPF。'],
+ [56.9,63.5,'这一步，就是 OSPF 引入静态路由。'],
+ [63.9,70.5,'引入之后，静态路由变成 Type-5 的 LSA。'],
+ [70.9,77.5,'它被泛洪到整个普通区域。'],
+ [77.9,84.5,'外部默认是 Type-2：开销用外部值，不再累加内部代价。'],
+ [84.9,91.5,'于是其他路由器，都知道了这两段内网。'],
+ [91.9,98.5,'命题再说一遍：静态路由以 Type-5 泛洪进 OSPF。'],
+ [98.9,105.5,'现在改一个条件：把 AR1 上的 import-route 撤掉。'],
+ [105.9,112.5,'静态路由还在，只是不再被引入 OSPF。'],
+ [112.9,119.5,'Type-5 的 LSA 消失。'],
+ [119.9,126.5,'区域里的其他路由器，学不到这两段内网。'],
+ [126.9,133.5,'它们的路由表里，没有去 192.168.10.0/24 的路。'],
+ [133.9,140.5,'去内网的包，走到骨干就断。'],
+ [140.9,147.5,'这就是这里的唯一关键条件。'],
+ [147.9,154.5,'改回去：恢复 import-route static。'],
+ [154.9,161.5,'两条内网路由又回到 OSPF 表里。'],
+ [161.9,168.5,'分屏：有引入全网通，没引入内网不可达。'],
+ [168.9,175.5,'所以引入是本地协议的边界行为：不引入，它就不认识。'],
+ [175.9,182.5,'边界：Type-5 只泛洪到普通区域。'],
+ [182.9,189.5,'Stub 和 NSSA 区域对它的处理不同。'],
+ [189.9,196.5,'回头看：LSW1 的静态路由，加 AR1 的 import-route。'],
+ [196.9,203.5,'外部默认 Type-2，开销不累加内部代价。'],
+ [203.9,210.5,'命题收束：OSPF 用 import-route static 把静态路由以 Type-5 LSA 泛洪到普通区域；区域内设备靠它到非 OSPF 网段。'],
+ [210.9,217.5,'下一集：一条链路上，DIS 与 LSDB 同步。']
+];
+const S={t:0,play:true,subs:false};let T0=performance.now();
+function r(t){for(const[el,ks]of TR){if(!el)continue;let a=ks[0],b=ks[0];if(t<=ks[0][0])a=b=ks[0];else if(t>=ks[ks.length-1][0])a=b=ks[ks.length-1];else for(let i=0;i<ks.length-1;i++)if(t>=ks[i][0]&&t<=ks[i+1][0]){a=ks[i];b=ks[i+1];break}let p=b[0]===a[0]?1:(t-a[0])/(b[0]-a[0]);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const A=a[1],B=b[1],o0=A.o??1,o1=B.o??A.o??1,x0=A.x??0,x1=B.x??A.x??0,y0=A.y??0,y1=B.y??A.y??0,s0=A.s??1,s1=B.s??A.s??1;el.style.opacity=o0+(o1-o0)*p;el.style.transform=`translate(${x0+(x1-x0)*p}px,${y0+(y1-y0)*p}px) scale(${s0+(s1-s0)*p})`;}}
+function fit(){E('stage').style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`}
+addEventListener('resize',fit);
+function tick(n){if(S.play){S.t=(n-T0)/1000;if(S.t>=TOTAL){S.t=TOTAL;S.play=false}}r(S.t);const sb=E('sub');if(S.subs){sb.classList.remove('off');let c='';for(const[a,b,x]of NARR)if(S.t>=a&&S.t<=b){c=x;break}sb.firstElementChild.textContent=c;sb.style.opacity=c?1:0}else sb.classList.add('off');requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){S.play=!S.play;if(S.play)T0=performance.now()-S.t*1000;e.preventDefault()}if(k==='r'){S.t=0;S.play=true;T0=performance.now()}if(k==='s')S.subs=!S.subs;if(k==='f'){const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen()}});
+(function(){fit();const q=new URLSearchParams(location.search);S.subs=q.get('subs')==='1';if(q.get('t')!==null){S.t=parseFloat(q.get('t'));if(q.get('pause')==='1')S.play=false;T0=performance.now()-S.t*1000}r(S.t);requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>

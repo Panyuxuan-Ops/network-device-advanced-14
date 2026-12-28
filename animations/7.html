@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP07 VRRP 主备：两台路由器，共用一个网关</title>
+<style>
+:root{--bg:#0E1621;--p:#151F2C;--p2:#1B2836;--ln:#26374A;--ink:#E8EEF5;--dim:#8FA0B3;--cy:#35C4B5;--am:#F5A524;--rd:#E5443B;--bl:#4C8DFF}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#05080C;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;cursor:none}
+#stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;transform-origin:center;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#hd{position:absolute;left:64px;top:26px;font-size:20px;color:var(--cy);letter-spacing:.2em}
+#ht{position:absolute;left:64px;top:58px;font-size:34px;font-weight:700}
+.dev{position:absolute;background:var(--p2);border:1px solid var(--ln);border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;gap:2px;z-index:5}
+.dev .n{font-size:21px;font-weight:600}.dev .s{font-size:14px;color:var(--dim)}
+.box{position:absolute;background:var(--p);border:1px solid var(--ln);border-radius:14px;z-index:2;padding:18px 22px}
+.vrt{position:absolute;border:2px dashed var(--am);border-radius:14px;background:rgba(245,165,36,.07);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;z-index:6}
+.vrt .k{font-size:19px;color:var(--am);letter-spacing:.06em}
+.vrt .v{font-size:24px;font-weight:700;color:var(--am)}
+.chip{position:absolute;padding:8px 14px;border-radius:10px;font-size:20px;font-weight:600;background:var(--p);border:1px solid var(--ln);z-index:6;white-space:nowrap}
+.cy{color:var(--cy);border-color:#2A6E68}.am{color:var(--am);border-color:#7A5A18}.rd{color:var(--rd);border-color:#6E2A28}.bl{color:var(--bl);border-color:#2C4C86}
+.prop{position:absolute;left:110px;top:150px;width:1700px;font-size:29px;line-height:1.5;color:var(--am);font-weight:600;z-index:8}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none}
+.ln2{fill:none;stroke:#42586E;stroke-width:3}
+.rd2{fill:none;stroke:var(--rd);stroke-width:5;stroke-dasharray:9 9}
+.am2{fill:none;stroke:var(--am);stroke-width:5}
+#sub{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:38px;color:#F2F6FA;z-index:20}
+#sub span{background:rgba(6,10,16,.55);padding:6px 18px;border-radius:10px}
+#sub.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hd">第 07 集　·　VRRP</div>
+  <div id="ht">两台路由器，共用一个网关</div>
+
+  <div id="prop" class="prop">AR1、AR2 以 VRID 30 共用 VIP 10.0.30.254，PC 网关只填 VIP；Master 周期通告，Backup 在 Master_Down_Interval 内收不到即接任。</div>
+
+  <div id="ar3" class="dev" style="left:860px;top:120px;width:240px;height:86px"><div class="n">AR3</div><div class="s">loopback 0　1.1.1.1</div></div>
+  <div id="ar1" class="dev" style="left:360px;top:330px;width:250px;height:86px"><div class="n">AR1</div><div class="s mono">10.0.30.252/24</div></div>
+  <div id="ar2" class="dev" style="left:1310px;top:330px;width:250px;height:86px"><div class="n">AR2</div><div class="s mono">10.0.30.253/24</div></div>
+  <div id="lsw" class="dev" style="left:860px;top:620px;width:240px;height:86px"><div class="n">LSW1</div><div class="s">VLAN 30</div></div>
+  <div id="pc1" class="dev" style="left:560px;top:820px;width:210px;height:72px"><div class="n">PC1</div><div class="s mono">10.0.30.1</div></div>
+  <div id="pc2" class="dev" style="left:1140px;top:820px;width:210px;height:72px"><div class="n">PC2</div><div class="s mono">10.0.30.2</div></div>
+
+  <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+    <path id="w1" class="ln2" d="M920 206 L500 330"/>
+    <path id="w2" class="ln2" d="M1000 206 L1400 330"/>
+    <path id="w3" class="ln2" d="M500 416 L920 620"/>
+    <path id="w4" class="ln2" d="M1400 416 L1040 620"/>
+    <path id="w5" class="ln2" d="M930 706 L660 820"/>
+    <path id="w6" class="ln2" d="M1040 706 L1240 820"/>
+    <path id="cut1" class="rd2" d="M560 490 L760 560" style="opacity:0"/>
+  </svg>
+
+  <div id="vrt" class="vrt" style="left:760px;top:230px;width:420px;height:86px">
+    <div class="k">虚拟网关（VIP）· 备份组</div>
+    <div class="v">10.0.30.254　·　VRID 30</div>
+  </div>
+  <div id="cM" class="chip cy" style="left:380px;top:440px;font-size:20px">主（Master）</div>
+  <div id="cB" class="chip bl" style="left:1330px;top:440px;font-size:20px">备（Backup）</div>
+  <div id="cG" class="chip am" style="left:1140px;top:700px;font-size:20px">PC 的网关：10.0.30.254</div>
+  <div id="cT" class="chip am" style="left:380px;top:250px;font-size:20px">主：周期发通告</div>
+  <div id="cT2" class="chip cy" style="left:1330px;top:250px;font-size:20px">备：超时收不到 → 接任</div>
+
+  <div id="cutC" class="chip rd" style="left:380px;top:500px;font-size:19px">基线演示：断 AR1 下行</div>
+  <div id="cutC2" class="chip cy" style="left:1330px;top:500px;font-size:19px">备接任，仍通 1.1.1.1</div>
+
+  <div id="s4a" class="chip rd" style="left:1330px;top:560px;font-size:19px">只改一处：AR2 VRID 30 → 20</div>
+  <div id="s4b" class="chip rd" style="left:600px;top:620px;font-size:19px">10.0.30.254 无人认领</div>
+  <div id="s4c" class="chip rd" style="left:560px;top:760px;font-size:19px">PC 的网关没有回应</div>
+
+  <div id="s5a" class="box" style="left:120px;top:250px;width:800px;height:240px;border-color:#2A6E68">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">同一个 VRID</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">断线后，备机立刻接任</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">主机无感</div>
+  </div>
+  <div id="s5b" class="box" style="left:1000px;top:250px;width:800px;height:240px;border-color:#6E2A28">
+    <div style="font-size:24px;color:var(--rd);font-weight:600">VRID 不一致</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">没人认领那个 VIP</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">PC 断网</div>
+  </div>
+
+  <div id="s6a" class="box" style="left:120px;top:270px;width:800px;height:210px">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">一个组，两台设备</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">VRID 一致，VIP 才有主人</div>
+  </div>
+  <div id="s6b" class="box" style="left:1000px;top:270px;width:800px;height:210px;border-color:#7A5A18">
+    <div style="font-size:24px;color:var(--am);font-weight:600">边界</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">VRRP 只管网关这一跳，上行断了它未必知道</div>
+  </div>
+  <div id="s6c" class="chip am" style="left:120px;top:560px;font-size:22px">下一集：优先级与抢占，谁当主</div>
+
+  <div id="sub" class="off"><span></span></div>
+</div>
+<script>
+const TOTAL=240.0;
+const E=id=>document.getElementById(id),TR=[],track=(i,k)=>TR.push([E(i),k]);
+track('prop',[[6.0,{o:0}],[6.8,{o:1}],[28.6,{o:1}],[29.2,{o:0}],[91.0,{o:0}],[91.8,{o:1}],[98.0,{o:1}],[98.6,{o:0}],[217.0,{o:0}],[217.8,{o:1}],[237.0,{o:1}]]);
+['ar3','ar1','ar2','lsw','pc1','pc2'].forEach((id,i)=>track(id,[[6.2+i*0.2,{o:0,y:12}],[7.4+i*0.2,{o:1,y:0}],[155.0,{o:1}],[155.6,{o:0}]]));
+['w1','w2','w3','w4','w5','w6'].forEach((id,i)=>track(id,[[8.2+i*0.12,{o:0}],[9.0+i*0.12,{o:.75}],[155.0,{o:.75}],[155.6,{o:0}]]));
+track('vrt',[[49.9,{o:0,y:12}],[50.7,{o:1,y:0}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('cG',[[42.9,{o:0}],[43.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('cM',[[70.9,{o:0,y:8}],[71.7,{o:1,y:0}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('cB',[[70.9,{o:0,y:8}],[71.7,{o:1,y:0}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('cT',[[77.9,{o:0}],[78.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('cT2',[[77.9,{o:0}],[78.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('cutC',[[91.9,{o:0}],[92.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('cutC2',[[98.9,{o:0}],[99.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('cut1',[[91.9,{o:0}],[92.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('s4a',[[105.9,{o:0,s:.94}],[106.7,{o:1,s:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('s4b',[[133.9,{o:0}],[134.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('s4c',[[140.9,{o:0}],[141.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('s5a',[[161.9,{o:0,x:16}],[162.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s5b',[[161.9,{o:0,x:-16}],[162.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s6a',[[189.9,{o:0,y:14}],[190.7,{o:1,y:0}],[237.0,{o:1}]]);
+track('s6b',[[196.9,{o:0,y:14}],[197.7,{o:1,y:0}],[237.0,{o:1}]]);
+track('s6c',[[231.9,{o:0,y:8}],[232.7,{o:1,y:0}],[237.0,{o:1}]]);
+
+const NARR=[
+ [6.5,11.2,'信息部的服务器放在 IDC，靠网络对外提供数据服务。'],
+ [11.6,16.4,'为保证它不掉线，两台路由器 AR1、AR2 都接同一台交换机 LSW1。'],
+ [16.8,22.2,'它们各接 AR3，两条下行都在 10.0.30.0/24。'],
+ [22.6,29.0,'命题：AR1、AR2 以 VRID 30 共用 VIP 10.0.30.254，PC 网关只填 VIP；Master 周期通告，Backup 在 Master_Down_Interval 内收不到即接任。'],
+ [29.4,35.5,'那 PC 的网关写谁？'],
+ [35.9,42.5,'写 AR1 吗？AR1 断了怎么办。'],
+ [42.9,49.5,'写 AR2 吗？AR2 断了怎么办。'],
+ [49.9,56.5,'答案是：写一个谁都没占的地址，10.0.30.254。'],
+ [56.9,63.5,'它不在任何一台路由器上，属于一个虚拟路由器。'],
+ [63.9,70.5,'两台路由器组成一个备份组，组号 VRID 30。'],
+ [70.9,77.5,'一台当主，负责转发；另一台当备，只等着。'],
+ [77.9,84.5,'主会周期发通告；备收不到通告，超过 Master_Down_Interval 就认为主没了。'],
+ [84.9,91.5,'备提升优先级，开始通告，自己变成新的主；虚拟 IP 和虚拟 MAC 也跟着转过去。'],
+ [91.9,98.5,'基线演示：把 AR1 的下行线路断开。'],
+ [98.9,105.5,'备的那台接任，PC 仍然通 1.1.1.1；命题再说一遍：共用 VIP，断了有人接。'],
+ [105.9,112.5,'现在改一个条件：把 AR2 的 VRID 从 30 改成 20。'],
+ [112.9,119.5,'两台路由器，从此不在同一个备份组里。'],
+ [119.9,126.5,'而 AR1 的下行，从上一场到现在一直是断的。'],
+ [126.9,133.5,'它属的是 VRID 20 的组，不是 30。'],
+ [133.9,140.5,'10.0.30.254 这个虚拟地址，没有人去认领。'],
+ [140.9,147.5,'PC 的网关，从此没有回应。'],
+ [147.9,154.5,'物理链路都在，内层也没变，只差组号对不上。'],
+ [154.9,161.5,'改回去：AR2 的 VRID 回到 30。'],
+ [161.9,168.5,'同一个组，断线后立刻有人接任。'],
+ [168.9,175.5,'分屏：同 VRID 接任，异 VRID 无人接任。'],
+ [175.9,182.5,'所以 VRRP 靠的不是单台设备，是组内成员一致。'],
+ [182.9,189.5,'网关地址是租的，但只有同一个组里的人才租得到。'],
+ [189.9,196.5,'回头看：一台主、一台备，共用同一个 VRID 30。'],
+ [196.9,203.5,'主机只认 10.0.30.254，不关心背后是 AR1 还是 AR2。'],
+ [203.9,210.5,'边界：VRRP 只处理网关这一跳的冗余。'],
+ [210.9,217.5,'上行断了，网关本身未必知道。'],
+ [217.9,224.5,'命题收束：AR1、AR2 以 VRID 30 共用 VIP 10.0.30.254，PC 网关只填 VIP；Master 周期通告，Backup 在 Master_Down_Interval 内收不到即接任。'],
+ [224.9,231.5,'两个成员、一个组号，少一个都不行。'],
+ [231.9,238.5,'下一集：优先级决定谁当主，抢占决定抢不抢回来。']
+];
+const S={t:0,play:true,subs:false};let T0=performance.now();
+function r(t){for(const[el,ks]of TR){if(!el)continue;let a=ks[0],b=ks[0];if(t<=ks[0][0])a=b=ks[0];else if(t>=ks[ks.length-1][0])a=b=ks[ks.length-1];else for(let i=0;i<ks.length-1;i++)if(t>=ks[i][0]&&t<=ks[i+1][0]){a=ks[i];b=ks[i+1];break}let p=b[0]===a[0]?1:(t-a[0])/(b[0]-a[0]);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const A=a[1],B=b[1],o0=A.o??1,o1=B.o??A.o??1,x0=A.x??0,x1=B.x??A.x??0,y0=A.y??0,y1=B.y??A.y??0,s0=A.s??1,s1=B.s??A.s??1;el.style.opacity=o0+(o1-o0)*p;el.style.transform=`translate(${x0+(x1-x0)*p}px,${y0+(y1-y0)*p}px) scale(${s0+(s1-s0)*p})`;}}
+function fit(){E('stage').style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`}
+addEventListener('resize',fit);
+function tick(n){if(S.play){S.t=(n-T0)/1000;if(S.t>=TOTAL){S.t=TOTAL;S.play=false}}r(S.t);const sb=E('sub');if(S.subs){sb.classList.remove('off');let c='';for(const[a,b,x]of NARR)if(S.t>=a&&S.t<=b){c=x;break}sb.firstElementChild.textContent=c;sb.style.opacity=c?1:0}else sb.classList.add('off');requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){S.play=!S.play;if(S.play)T0=performance.now()-S.t*1000;e.preventDefault()}if(k==='r'){S.t=0;S.play=true;T0=performance.now()}if(k==='s')S.subs=!S.subs;if(k==='f'){const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen()}});
+(function(){fit();const q=new URLSearchParams(location.search);S.subs=q.get('subs')==='1';if(q.get('t')!==null){S.t=parseFloat(q.get('t'));if(q.get('pause')==='1')S.play=false;T0=performance.now()-S.t*1000}r(S.t);requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>

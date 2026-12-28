@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP10 IS-IS 的分级</title>
+<style>
+:root{--bg:#0E1621;--p:#151F2C;--p2:#1B2836;--ln:#26374A;--ink:#E8EEF5;--dim:#8FA0B3;--cy:#35C4B5;--am:#F5A524;--rd:#E5443B;--bl:#4C8DFF}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#05080C;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;cursor:none}
+#stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;transform-origin:center;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#hd{position:absolute;left:64px;top:26px;font-size:20px;color:var(--cy);letter-spacing:.2em}
+#ht{position:absolute;left:64px;top:58px;font-size:34px;font-weight:700}
+.dev{position:absolute;background:var(--p2);border:1px solid var(--ln);border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;gap:2px;z-index:5}
+.dev .n{font-size:21px;font-weight:600}.dev .s{font-size:14px;color:var(--dim)}
+.box{position:absolute;background:var(--p);border:1px solid var(--ln);border-radius:14px;z-index:2;padding:18px 22px}
+.chip{position:absolute;padding:8px 14px;border-radius:10px;font-size:20px;font-weight:600;background:var(--p);border:1px solid var(--ln);z-index:6;white-space:nowrap}
+.cy{color:var(--cy);border-color:#2A6E68}.am{color:var(--am);border-color:#7A5A18}.rd{color:var(--rd);border-color:#6E2A28}.bl{color:var(--bl);border-color:#2C4C86}
+.prop{position:absolute;left:110px;top:150px;width:1700px;font-size:27px;line-height:1.5;color:var(--am);font-weight:600;z-index:8}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none}
+.ln2{fill:none;stroke:#42586E;stroke-width:3}
+.rd2{fill:none;stroke:var(--rd);stroke-width:5;stroke-dasharray:9 9}
+#sub{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:38px;color:#F2F6FA;z-index:20}
+#sub span{background:rgba(6,10,16,.55);padding:6px 18px;border-radius:10px}
+#sub.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hd">第 10 集　·　IS-IS 分级</div>
+  <div id="ht">L1 只看见自己这一区</div>
+
+  <div id="prop" class="prop">L1 只用本区域 L1 LSDB 算区域内路由，去其他区域交给最近 L1-2 下发的 ATT 缺省；L2 骨干传区域间前缀。</div>
+
+  <div id="a10" class="box" style="left:120px;top:280px;width:640px;height:300px;border-color:#7A5A18">
+    <div style="font-size:22px;color:var(--am);font-weight:600">区域 10</div>
+    <div style="font-size:21px;margin-top:14px;color:var(--ink)">AR1　L1</div>
+    <div style="font-size:19px;margin-top:8px;color:var(--dim)">10.0000.0000.0001.00</div>
+  </div>
+  <div id="a20" class="box" style="left:1200px;top:280px;width:620px;height:300px;border-color:#2A6E68">
+    <div style="font-size:22px;color:var(--cy);font-weight:600">区域 20</div>
+    <div style="font-size:21px;margin-top:14px;color:var(--ink)">AR4　L2　4.4.4.4</div>
+    <div style="font-size:21px;margin-top:8px;color:var(--ink)">AR5　L2　5.5.5.5</div>
+    <div style="font-size:19px;margin-top:8px;color:var(--dim)">20.0000.0000.0004.00 – 0007.00</div>
+  </div>
+  <div id="b1" class="dev" style="left:820px;top:380px;width:290px;height:96px"><div class="n">AR2</div><div class="s">边界 level-1-2</div></div>
+
+  <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+    <path id="w1" class="ln2" d="M760 430 L820 430"/>
+    <path id="w2" class="ln2" d="M1110 430 L1200 430"/>
+    <path id="cut" class="rd2" d="M1030 430 L1130 430" style="opacity:0"/>
+  </svg>
+
+  <div id="att" class="chip cy" style="left:250px;top:640px;font-size:19px">ATT 缺省：去区域外，走最近 L1-2</div>
+  <div id="l2" class="chip cy" style="left:1330px;top:640px;font-size:19px">L2：区域间前缀</div>
+  <div id="hyp" class="chip bl" style="left:120px;top:940px;font-size:18px">假设：单边界变体（区域 10 侧只保留 AR2 为 L1-2）</div>
+
+  <div id="s4a" class="chip rd" style="left:820px;top:520px;font-size:19px">只改一处：AR2 level-1-2 → level-1</div>
+  <div id="s4b" class="chip rd" style="left:250px;top:700px;font-size:19px">ATT 停止下发</div>
+  <div id="s4c" class="chip rd" style="left:250px;top:760px;font-size:19px">L1 收不到缺省，跨区域断</div>
+
+  <div id="s5a" class="box" style="left:120px;top:250px;width:800px;height:240px;border-color:#2A6E68">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">AR2 是 L1-2</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">下发 ATT 缺省</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">L1 能去区域外</div>
+  </div>
+  <div id="s5b" class="box" style="left:1000px;top:250px;width:800px;height:240px;border-color:#6E2A28">
+    <div style="font-size:24px;color:var(--rd);font-weight:600">AR2 改成 L1</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">ATT 不再下发</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">L1 跨区域断</div>
+  </div>
+
+  <div id="s6a" class="box" style="left:120px;top:270px;width:800px;height:210px">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">L1 的地图</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">只有本区域，远方靠默认</div>
+  </div>
+  <div id="s6b" class="box" style="left:1000px;top:270px;width:800px;height:210px;border-color:#7A5A18">
+    <div style="font-size:24px;color:var(--am);font-weight:600">边界</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">L1-2 的 level 决定 ATT 发不发</div>
+  </div>
+  <div id="s6c" class="chip am" style="left:120px;top:560px;font-size:22px">下一集：一条链路上，DIS 与 LSDB 同步</div>
+
+  <div id="sub" class="off"><span></span></div>
+</div>
+<script>
+const TOTAL=205.0;
+const E=id=>document.getElementById(id),TR=[],track=(i,k)=>TR.push([E(i),k]);
+track('prop',[[6.0,{o:0}],[6.8,{o:1}],[28.6,{o:1}],[29.2,{o:0}],[77.5,{o:0}],[78.3,{o:1}],[84.0,{o:1}],[84.6,{o:0}],[175.5,{o:0}],[176.3,{o:1}],[188.0,{o:1}]]);
+['a10','a20','b1'].forEach((id,i)=>track(id,[[6.2+i*0.2,{o:0,y:12}],[7.4+i*0.2,{o:1,y:0}],[145.0,{o:1}],[145.6,{o:0}]]));
+['w1','w2'].forEach((id,i)=>track(id,[[8.2+i*0.12,{o:0}],[9.0+i*0.12,{o:.75}],[145.0,{o:.75}],[145.6,{o:0}]]));
+track('hyp',[[6.2,{o:0}],[7.0,{o:1}],[145.0,{o:1}],[145.6,{o:0}]]);
+track('att',[[35.9,{o:0,y:8}],[36.7,{o:1,y:0}],[98.0,{o:1}],[98.6,{o:0}]]);
+track('l2',[[63.9,{o:0,y:8}],[64.7,{o:1,y:0}],[98.0,{o:1}],[98.6,{o:0}]]);
+track('s4a',[[105.9,{o:0,s:.94}],[106.7,{o:1,s:1}],[145.0,{o:1}],[145.6,{o:0}]]);
+track('s4b',[[105.9,{o:0}],[106.7,{o:1}],[145.0,{o:1}],[145.6,{o:0}]]);
+track('s4c',[[112.9,{o:0}],[113.7,{o:1}],[145.0,{o:1}],[145.6,{o:0}]]);
+track('cut',[[105.9,{o:0}],[106.7,{o:1}],[145.0,{o:1}],[145.6,{o:0}]]);
+track('s5a',[[147.9,{o:0,x:16}],[148.8,{o:1,x:0}],[175.0,{o:1}],[175.6,{o:0}]]);
+track('s5b',[[147.9,{o:0,x:-16}],[148.8,{o:1,x:0}],[175.0,{o:1}],[175.6,{o:0}]]);
+track('s6a',[[175.9,{o:0,y:14}],[176.7,{o:1,y:0}],[203.0,{o:1}]]);
+track('s6b',[[182.9,{o:0,y:14}],[183.7,{o:1,y:0}],[203.0,{o:1}]]);
+track('s6c',[[196.9,{o:0,y:8}],[197.7,{o:1,y:0}],[203.0,{o:1}]]);
+
+const NARR=[
+ [6.5,11.2,'上一集是 VRRP 监视上行，这一集换成 IS-IS。'],
+ [11.6,16.4,'两个区域：左边区域 10，右边区域 20。'],
+ [16.8,22.2,'命题：L1 只用本区域 L1 LSDB 算区域内路由，去其他区域交给最近 L1-2 下发的 ATT 缺省；L2 骨干传区域间前缀。'],
+ [22.6,29.0,'区域 10 里是 AR1，L1。'],
+ [29.4,35.5,'区域 20 里是 AR4 到 AR7，都是 level-2。'],
+ [35.9,42.5,'边界是 AR2，级别 level-1-2。'],
+ [42.9,49.5,'L1 路由器，只拿到本区域的 LSDB。'],
+ [49.9,56.5,'它自己能算出区域内的路。'],
+ [56.9,63.5,'去别的区域，靠 AR2 下发的 ATT 缺省。'],
+ [63.9,70.5,'一条默认路由，指向最近的 L1-2。'],
+ [70.9,77.5,'跨区的明细，由 L2 骨干带过去。'],
+ [77.9,84.5,'命题再说一遍：L1 靠 ATT 出区，L2 传区域间前缀。'],
+ [84.9,91.5,'现在改一个条件：把 AR2 从 level-1-2 改成 level-1。'],
+ [91.9,98.5,'它不再是 L1-2，不再向上看 L2。'],
+ [98.9,105.5,'ATT 就不发了。'],
+ [105.9,112.5,'区域 10 的 L1 路由器，收不到缺省。'],
+ [112.9,119.5,'去区域 20 的路，没了。'],
+ [119.9,126.5,'跨区域，断。'],
+ [126.9,133.5,'这就是唯一的关键条件：边界的 level。'],
+ [133.9,140.5,'改回去：AR2 恢复 level-1-2。'],
+ [140.9,147.5,'它又开始下发 ATT，L1 重新拿到缺省。'],
+ [147.9,154.5,'分屏：有 ATT 跨区可达，没 ATT 跨区断。'],
+ [154.9,161.5,'所以 L1 的地图只有本区域，远方靠默认。'],
+ [161.9,168.5,'边界：L1-2 的 level 决定 ATT 发不发。'],
+ [168.9,175.5,'这里按单边界变体演示：区域 10 侧只有一台 L1-2。'],
+ [175.9,182.5,'命题收束：L1 只用本区域 LSDB 算区域内路由，去其他区域交给最近 L1-2 下发的 ATT 缺省；L2 骨干传区域间前缀。'],
+ [182.9,189.5,'回头看：区域 10 的 L1、区域 20 的 L2、中间的 L1-2。'],
+ [189.9,196.5,'L1 看本区，L2 看全网。'],
+ [196.9,203.5,'下一集：OSPF 引入静态路由。']
+];
+const S={t:0,play:true,subs:false};let T0=performance.now();
+function r(t){for(const[el,ks]of TR){if(!el)continue;let a=ks[0],b=ks[0];if(t<=ks[0][0])a=b=ks[0];else if(t>=ks[ks.length-1][0])a=b=ks[ks.length-1];else for(let i=0;i<ks.length-1;i++)if(t>=ks[i][0]&&t<=ks[i+1][0]){a=ks[i];b=ks[i+1];break}let p=b[0]===a[0]?1:(t-a[0])/(b[0]-a[0]);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const A=a[1],B=b[1],o0=A.o??1,o1=B.o??A.o??1,x0=A.x??0,x1=B.x??A.x??0,y0=A.y??0,y1=B.y??A.y??0,s0=A.s??1,s1=B.s??A.s??1;el.style.opacity=o0+(o1-o0)*p;el.style.transform=`translate(${x0+(x1-x0)*p}px,${y0+(y1-y0)*p}px) scale(${s0+(s1-s0)*p})`;}}
+function fit(){E('stage').style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`}
+addEventListener('resize',fit);
+function tick(n){if(S.play){S.t=(n-T0)/1000;if(S.t>=TOTAL){S.t=TOTAL;S.play=false}}r(S.t);const sb=E('sub');if(S.subs){sb.classList.remove('off');let c='';for(const[a,b,x]of NARR)if(S.t>=a&&S.t<=b){c=x;break}sb.firstElementChild.textContent=c;sb.style.opacity=c?1:0}else sb.classList.add('off');requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){S.play=!S.play;if(S.play)T0=performance.now()-S.t*1000;e.preventDefault()}if(k==='r'){S.t=0;S.play=true;T0=performance.now()}if(k==='s')S.subs=!S.subs;if(k==='f'){const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen()}});
+(function(){fit();const q=new URLSearchParams(location.search);S.subs=q.get('subs')==='1';if(q.get('t')!==null){S.t=parseFloat(q.get('t'));if(q.get('pause')==='1')S.play=false;T0=performance.now()-S.t*1000}r(S.t);requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>

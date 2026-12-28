@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP08 VRRP 优先级与抢占</title>
+<style>
+:root{--bg:#0E1621;--p:#151F2C;--p2:#1B2836;--ln:#26374A;--ink:#E8EEF5;--dim:#8FA0B3;--cy:#35C4B5;--am:#F5A524;--rd:#E5443B;--bl:#4C8DFF}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#05080C;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;cursor:none}
+#stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;transform-origin:center;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#hd{position:absolute;left:64px;top:26px;font-size:20px;color:var(--cy);letter-spacing:.2em}
+#ht{position:absolute;left:64px;top:58px;font-size:34px;font-weight:700}
+.dev{position:absolute;background:var(--p2);border:1px solid var(--ln);border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;gap:2px;z-index:5}
+.dev .n{font-size:21px;font-weight:600}.dev .s{font-size:14px;color:var(--dim)}
+.box{position:absolute;background:var(--p);border:1px solid var(--ln);border-radius:14px;z-index:2;padding:18px 22px}
+.chip{position:absolute;padding:8px 14px;border-radius:10px;font-size:20px;font-weight:600;background:var(--p);border:1px solid var(--ln);z-index:6;white-space:nowrap}
+.cy{color:var(--cy);border-color:#2A6E68}.am{color:var(--am);border-color:#7A5A18}.rd{color:var(--rd);border-color:#6E2A28}.bl{color:var(--bl);border-color:#2C4C86}
+.prop{position:absolute;left:110px;top:150px;width:1700px;font-size:28px;line-height:1.5;color:var(--am);font-weight:600;z-index:8}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none}
+.ln2{fill:none;stroke:#42586E;stroke-width:3}
+.rd2{fill:none;stroke:var(--rd);stroke-width:5;stroke-dasharray:9 9}
+#sub{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:38px;color:#F2F6FA;z-index:20}
+#sub span{background:rgba(6,10,16,.55);padding:6px 18px;border-radius:10px}
+#sub.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hd">第 08 集　·　VRRP 优先级与抢占</div>
+  <div id="ht">谁当主，谁说了算</div>
+
+  <div id="prop" class="prop">VRRP 角色由优先级决定，大者 Master，默认 100；抢占开启时高优先级恢复立即夺回，关闭时保持 Backup。</div>
+
+  <div id="ar1" class="dev" style="left:360px;top:320px;width:330px;height:100px"><div class="n">AR1</div><div class="s">优先级 100　10.0.30.252</div></div>
+  <div id="ar2" class="dev" style="left:1180px;top:320px;width:330px;height:100px"><div class="n">AR2</div><div class="s">优先级 100　10.0.30.253</div></div>
+  <div id="vrt" class="box" style="left:720px;top:200px;width:420px;height:90px;border-color:#7A5A18">
+    <div style="font-size:20px;color:var(--am);font-weight:600">VRID 30 · VIP 10.0.30.254</div>
+  </div>
+
+  <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+    <path id="w1" class="ln2" d="M520 420 L900 290"/>
+    <path id="w2" class="ln2" d="M1400 420 L960 290"/>
+    <path id="cut" class="rd2" d="M600 380 L700 340" style="opacity:0"/>
+  </svg>
+
+  <div id="cDef" class="chip am" style="left:360px;top:500px;font-size:19px">默认优先级 100</div>
+  <div id="cPri" class="chip cy" style="left:1180px;top:500px;font-size:19px">优先级 120（> 100）</div>
+  <div id="cM1" class="chip cy" style="left:360px;top:240px;font-size:19px">Master</div>
+  <div id="cB1" class="chip bl" style="left:1180px;top:240px;font-size:19px">Backup</div>
+  <div id="cM2" class="chip bl" style="left:1180px;top:240px;font-size:19px;opacity:0">Backup</div>
+  <div id="cB2" class="chip cy" style="left:360px;top:240px;font-size:19px;opacity:0">Master</div>
+
+  <div id="cutC" class="chip rd" style="left:520px;top:600px;font-size:19px">基线演示：把 AR2 关掉</div>
+  <div id="cutC2" class="chip cy" style="left:520px;top:660px;font-size:19px">AR1 接任 Master</div>
+  <div id="s4a" class="chip rd" style="left:1180px;top:600px;font-size:19px">只改一处：抢占 OFF</div>
+  <div id="s4b" class="chip rd" style="left:1180px;top:660px;font-size:19px">AR2 恢复后，仍是 Backup</div>
+  <div id="s4c" class="chip rd" style="left:600px;top:720px;font-size:19px">优先级 120 的那台，不抢</div>
+
+  <div id="s5a" class="box" style="left:120px;top:250px;width:800px;height:240px;border-color:#2A6E68">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">抢占开启</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">高优先级一恢复，立即夺回</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">角色跟优先级走</div>
+  </div>
+  <div id="s5b" class="box" style="left:1000px;top:250px;width:800px;height:240px;border-color:#6E2A28">
+    <div style="font-size:24px;color:var(--rd);font-weight:600">抢占关闭</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">高优先级恢复后仍当 Backup</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">角色不跟优先级走</div>
+  </div>
+
+  <div id="s6a" class="box" style="left:120px;top:270px;width:800px;height:210px">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">优先级</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">大者 Master，默认 100</div>
+  </div>
+  <div id="s6b" class="box" style="left:1000px;top:270px;width:800px;height:210px;border-color:#7A5A18">
+    <div style="font-size:24px;color:var(--am);font-weight:600">抢占</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">只在高优先级恢复那一刻起作用</div>
+  </div>
+  <div id="s6c" class="chip am" style="left:120px;top:560px;font-size:22px">下一集：路由器自己不知道上行断了</div>
+
+  <div id="sub" class="off"><span></span></div>
+</div>
+<script>
+const TOTAL=200.0;
+const E=id=>document.getElementById(id),TR=[],track=(i,k)=>TR.push([E(i),k]);
+track('prop',[[6.0,{o:0}],[6.8,{o:1}],[28.6,{o:1}],[29.2,{o:0}],[98.0,{o:0}],[98.8,{o:1}],[105.0,{o:1}],[105.6,{o:0}],[186.0,{o:0}],[186.8,{o:1}],[199.0,{o:1}]]);
+['ar1','ar2','vrt','w1','w2'].forEach((id,i)=>track(id,[[6.2+i*0.2,{o:0,y:12}],[7.4+i*0.2,{o:1,y:0}],[125.0,{o:1}],[125.6,{o:0}]]));
+track('cDef',[[11.6,{o:0}],[12.4,{o:1}],[64.0,{o:1}],[64.6,{o:0}]]);
+track('cPri',[[42.9,{o:0,y:8}],[43.7,{o:1,y:0}],[64.0,{o:1}],[64.6,{o:0}]]);
+track('cM1',[[77.9,{o:0,y:8}],[78.7,{o:1,y:0}],[125.0,{o:1}],[125.6,{o:0}]]);
+track('cB1',[[77.9,{o:0,y:8}],[78.7,{o:1,y:0}],[125.0,{o:1}],[125.6,{o:0}]]);
+track('cutC',[[105.9,{o:0}],[106.7,{o:1}],[125.0,{o:1}],[125.6,{o:0}]]);
+track('cut',[[105.9,{o:0}],[106.7,{o:1}],[125.0,{o:1}],[125.6,{o:0}]]);
+track('cutC2',[[84.9,{o:0}],[85.7,{o:1}],[125.0,{o:1}],[125.6,{o:0}]]);
+track('s4a',[[119.9,{o:0,s:.94}],[120.7,{o:1,s:1}],[160.0,{o:1}],[160.6,{o:0}]]);
+track('s4b',[[126.9,{o:0}],[127.7,{o:1}],[160.0,{o:1}],[160.6,{o:0}]]);
+track('s4c',[[133.9,{o:0}],[134.7,{o:1}],[160.0,{o:1}],[160.6,{o:0}]]);
+track('s5a',[[161.9,{o:0,x:16}],[162.8,{o:1,x:0}],[179.0,{o:1}],[179.6,{o:0}]]);
+track('s5b',[[161.9,{o:0,x:-16}],[162.8,{o:1,x:0}],[179.0,{o:1}],[179.6,{o:0}]]);
+track('s6a',[[179.9,{o:0,y:14}],[180.7,{o:1,y:0}],[199.0,{o:1}]]);
+track('s6b',[[186.9,{o:0,y:14}],[187.7,{o:1,y:0}],[199.0,{o:1}]]);
+track('s6c',[[193.9,{o:0,y:8}],[194.7,{o:1,y:0}],[199.0,{o:1}]]);
+
+const NARR=[
+ [6.5,11.2,'上一集：两台路由器共用一个网关，组号一致就有人接。'],
+ [11.6,16.4,'可一主一备，到底谁当主？'],
+ [16.8,22.2,'命题：VRRP 角色由优先级决定，大者 Master，默认 100；抢占开启时高优先级恢复立即夺回，关闭时保持 Backup。'],
+ [22.6,29.0,'先看优先级：默认都是 100。'],
+ [29.4,35.5,'一样的优先级，比接口 IP，大的当主。'],
+ [35.9,42.5,'把 AR2 的优先级调到 120。'],
+ [42.9,49.5,'120 大于 100，AR2 当 Master；AR1 当 Backup。'],
+ [49.9,56.5,'这就是第一层：优先级决定角色。'],
+ [56.9,63.5,'再看抢占，它默认是开启的。'],
+ [63.9,70.5,'AR2 是主，优先级 120。'],
+ [70.9,77.5,'现在把 AR2 关掉。'],
+ [77.9,84.5,'收不到通告，AR1 接任 Master。'],
+ [84.9,91.5,'AR2 回来，优先级 120 更高。'],
+ [91.9,98.5,'抢占开着，它立刻把 Master 夺回来。'],
+ [98.9,105.5,'命题再说一遍：优先级定角色，抢占决定抢不抢回。'],
+ [105.9,112.5,'现在改一个条件：把抢占关掉。'],
+ [112.9,119.5,'AR2 重启，优先级还是 120。'],
+ [119.9,126.5,'可它现在是 Backup，不抢。'],
+ [126.9,133.5,'主还是 AR1，优先级 100。'],
+ [133.9,140.5,'优先级更高的那台，反而当备。'],
+ [140.9,147.5,'这就是唯一的关键条件：抢占开关。'],
+ [147.9,154.5,'改回去：抢占打开。'],
+ [154.9,161.5,'高优先级一恢复，立刻夺回 Master。'],
+ [161.9,168.5,'分屏：抢占开，抢回；抢占关，不动。'],
+ [168.9,175.5,'所以抢占只在重启、恢复那一刻起作用。'],
+ [175.9,182.5,'边界：抢占关了，高优先级只能等主挂了。'],
+ [182.9,189.5,'回头看：默认 100，大者当主。'],
+ [189.9,196.5,'命题收束：VRRP 角色由优先级决定，大者 Master，默认 100；抢占开启时高优先级恢复立即夺回，关闭时保持 Backup。'],
+ [196.9,203.5,'下一集：路由器自己不知道上行断了。']
+];
+const S={t:0,play:true,subs:false};let T0=performance.now();
+function r(t){for(const[el,ks]of TR){if(!el)continue;let a=ks[0],b=ks[0];if(t<=ks[0][0])a=b=ks[0];else if(t>=ks[ks.length-1][0])a=b=ks[ks.length-1];else for(let i=0;i<ks.length-1;i++)if(t>=ks[i][0]&&t<=ks[i+1][0]){a=ks[i];b=ks[i+1];break}let p=b[0]===a[0]?1:(t-a[0])/(b[0]-a[0]);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const A=a[1],B=b[1],o0=A.o??1,o1=B.o??A.o??1,x0=A.x??0,x1=B.x??A.x??0,y0=A.y??0,y1=B.y??A.y??0,s0=A.s??1,s1=B.s??A.s??1;el.style.opacity=o0+(o1-o0)*p;el.style.transform=`translate(${x0+(x1-x0)*p}px,${y0+(y1-y0)*p}px) scale(${s0+(s1-s0)*p})`;}}
+function fit(){E('stage').style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`}
+addEventListener('resize',fit);
+function tick(n){if(S.play){S.t=(n-T0)/1000;if(S.t>=TOTAL){S.t=TOTAL;S.play=false}}r(S.t);const sb=E('sub');if(S.subs){sb.classList.remove('off');let c='';for(const[a,b,x]of NARR)if(S.t>=a&&S.t<=b){c=x;break}sb.firstElementChild.textContent=c;sb.style.opacity=c?1:0}else sb.classList.add('off');requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){S.play=!S.play;if(S.play)T0=performance.now()-S.t*1000;e.preventDefault()}if(k==='r'){S.t=0;S.play=true;T0=performance.now()}if(k==='s')S.subs=!S.subs;if(k==='f'){const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen()}});
+(function(){fit();const q=new URLSearchParams(location.search);S.subs=q.get('subs')==='1';if(q.get('t')!==null){S.t=parseFloat(q.get('t'));if(q.get('pause')==='1')S.play=false;T0=performance.now()-S.t*1000}r(S.t);requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>

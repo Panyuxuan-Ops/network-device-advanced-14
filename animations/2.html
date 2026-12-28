@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP02 STP 把环剪成一棵树</title>
+<style>
+:root{--bg:#0E1621;--p:#151F2C;--p2:#1B2836;--ln:#26374A;--ink:#E8EEF5;--dim:#8FA0B3;--cy:#35C4B5;--am:#F5A524;--rd:#E5443B;--bl:#4C8DFF}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#05080C;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;cursor:none}
+#stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;transform-origin:center;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#hd{position:absolute;left:64px;top:26px;font-size:20px;color:var(--cy);letter-spacing:.2em}
+#ht{position:absolute;left:64px;top:58px;font-size:34px;font-weight:700}
+.dev{position:absolute;background:var(--p2);border:1px solid var(--ln);border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;gap:2px;z-index:5}
+.dev .n{font-size:21px;font-weight:600}.dev .s{font-size:14px;color:var(--dim)}
+.box{position:absolute;background:var(--p);border:1px solid var(--ln);border-radius:14px;z-index:2;padding:20px 24px}
+.chip{position:absolute;padding:8px 14px;border-radius:10px;font-size:20px;font-weight:600;background:var(--p);border:1px solid var(--ln);z-index:6;white-space:nowrap}
+.cy{color:var(--cy);border-color:#2A6E68}.am{color:var(--am);border-color:#7A5A18}.rd{color:var(--rd);border-color:#6E2A28}.bl{color:var(--bl);border-color:#2C4C86}
+.prop{position:absolute;left:110px;top:150px;width:1700px;font-size:30px;line-height:1.5;color:var(--am);font-weight:600;z-index:8}
+.lbl{position:absolute;font-size:20px;color:var(--dim)}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none}
+.ln2{fill:none;stroke:#42586E;stroke-width:3}
+.rd2{fill:none;stroke:var(--rd);stroke-width:4;stroke-dasharray:9 9}
+#sub{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:38px;color:#F2F6FA;z-index:20}
+#sub span{background:rgba(6,10,16,.55);padding:6px 18px;border-radius:10px}
+#sub.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hd">第 02 集　·　STP</div>
+  <div id="ht">把环剪成一棵树</div>
+
+  <div id="prop" class="prop">在单环拓扑中，STP 按 根桥ID→根路径开销→发送者桥ID→端口ID 逐级比较，把唯一多余端口置 Discarding，使任意两接入端口间路径唯一。</div>
+
+  <div id="l1" class="dev" style="left:420px;top:300px;width:230px;height:86px"><div class="n">LSW1</div><div class="s">默认优先级 32768</div></div>
+  <div id="l2" class="dev" style="left:1270px;top:300px;width:230px;height:86px"><div class="n">LSW2</div><div class="s">默认优先级 32768</div></div>
+  <div id="l3" class="dev" style="left:420px;top:640px;width:230px;height:86px"><div class="n">LSW3</div><div class="s">默认优先级 32768</div></div>
+  <div id="l4" class="dev" style="left:1270px;top:640px;width:230px;height:86px"><div class="n">LSW4</div><div class="s">默认优先级 32768</div></div>
+  <div id="p1" class="dev" style="left:130px;top:480px;width:200px;height:70px"><div class="n">PC1</div><div class="s">VLAN 10</div></div>
+  <div id="p2" class="dev" style="left:1590px;top:480px;width:200px;height:70px"><div class="n">PC2</div><div class="s">VLAN 20</div></div>
+  <div id="p3" class="dev" style="left:130px;top:820px;width:200px;height:70px"><div class="n">PC3</div><div class="s">VLAN 20</div></div>
+  <div id="p4" class="dev" style="left:1590px;top:820px;width:200px;height:70px"><div class="n">PC4</div><div class="s">VLAN 10</div></div>
+
+  <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+    <path id="t12" class="ln2" d="M650 343 L1270 343"/>
+    <path id="t13" class="ln2" d="M535 386 L535 640"/>
+    <path id="t24" class="ln2" d="M1385 386 L1385 640"/>
+    <path id="t34" class="ln2" d="M650 686 L1270 686"/>
+    <path id="a1" class="ln2" d="M330 518 L420 370"/>
+    <path id="a2" class="ln2" d="M1510 518 L1270 370"/>
+    <path id="a3" class="ln2" d="M330 842 L420 690"/>
+    <path id="a4" class="ln2" d="M1510 842 L1270 690"/>
+    <path id="blk" class="rd2" d="M930 686 L980 686" style="opacity:0"/>
+  </svg>
+  <div id="cRoot" class="chip am" style="left:540px;top:246px;font-size:20px">根桥（桥ID 最小）</div>
+  <div id="cBlk" class="chip rd" style="left:860px;top:724px;font-size:20px">Discarding：这个口被挡住</div>
+  <div id="cSeq" class="chip cy" style="left:120px;top:930px;font-size:20px">根桥ID → 根路径开销 → 发送者桥ID → 端口ID</div>
+
+  <div id="s4a" class="chip rd" style="left:1050px;top:560px;font-size:21px">只改一处：LSW4 优先级 32768 → 0</div>
+  <div id="s4b" class="chip am" style="left:1300px;top:246px;font-size:20px">LSW4 成了根桥</div>
+  <div id="s4c" class="chip am" style="left:860px;top:724px;font-size:20px">阻塞点跟着搬家</div>
+
+  <div id="s5a" class="box" style="left:120px;top:250px;width:800px;height:250px;border-color:#2A6E68">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">改之前</div>
+    <div style="font-size:28px;margin-top:26px;color:var(--ink)">根桥：LSW1</div>
+    <div style="font-size:22px;margin-top:14px;color:var(--dim)">多余端口挡在 LSW4 侧</div>
+  </div>
+  <div id="s5b" class="box" style="left:1000px;top:250px;width:800px;height:250px;border-color:#7A5A18">
+    <div style="font-size:24px;color:var(--am);font-weight:600">改之后</div>
+    <div style="font-size:28px;margin-top:26px;color:var(--ink)">根桥：LSW4</div>
+    <div style="font-size:22px;margin-top:14px;color:var(--dim)">阻塞点换到另一侧</div>
+  </div>
+  <div id="s5c" class="chip am" style="left:760px;top:560px;font-size:22px">动的只有优先级这一个数</div>
+
+  <div id="s6a" class="box" style="left:120px;top:270px;width:800px;height:210px">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">STP 剪成了树</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">被挡住的那条链路，全程闲着</div>
+  </div>
+  <div id="s6b" class="box" style="left:1000px;top:270px;width:800px;height:210px;border-color:#6E2A28">
+    <div style="font-size:24px;color:var(--rd);font-weight:600">代价</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">断链后要等转发延迟，才重新算树</div>
+  </div>
+  <div id="s6c" class="chip am" style="left:120px;top:560px;font-size:22px">下一集：RSTP 不等定时器，先握手</div>
+
+  <div id="sub" class="off"><span></span></div>
+</div>
+<script>
+const TOTAL=240.0;
+const E=id=>document.getElementById(id),TR=[],track=(i,k)=>TR.push([E(i),k]);
+track('prop',[[6.0,{o:0}],[6.8,{o:1}],[28.6,{o:1}],[29.2,{o:0}],[91.5,{o:0}],[92.3,{o:1}],[98.0,{o:1}],[98.6,{o:0}],[224.5,{o:0}],[225.3,{o:1}],[237.0,{o:1}]]);
+['l1','l2','l3','l4','p1','p2','p3','p4'].forEach((id,i)=>track(id,[[6.2+i*0.2,{o:0,y:12}],[7.4+i*0.2,{o:1,y:0}],[160.0,{o:1}],[160.6,{o:0}]]));
+['t12','t13','t24','t34','a1','a2','a3','a4'].forEach((id,i)=>track(id,[[8.2+i*0.1,{o:0}],[9.0+i*0.1,{o:.75}],[160.0,{o:.75}],[160.6,{o:0}]]));
+track('cRoot',[[35.9,{o:0,y:8}],[36.7,{o:1,y:0}],[118.0,{o:1}],[118.6,{o:0}]]);
+track('cBlk',[[56.9,{o:0,s:.94}],[57.7,{o:1,s:1}],[118.0,{o:1}],[118.6,{o:0}]]);
+track('blk',[[56.9,{o:0}],[57.7,{o:1}],[118.0,{o:1}],[118.6,{o:0}]]);
+track('cSeq',[[98.9,{o:0,y:8}],[99.7,{o:1,y:0}],[112.0,{o:1}],[112.6,{o:0}]]);
+track('s4a',[[119.9,{o:0,s:.94}],[120.7,{o:1,s:1}],[154.0,{o:1}],[154.6,{o:0}]]);
+track('s4b',[[133.9,{o:0,s:.94}],[134.7,{o:1,s:1}],[154.0,{o:1}],[154.6,{o:0}]]);
+track('s4c',[[140.9,{o:0}],[141.7,{o:1}],[154.0,{o:1}],[154.6,{o:0}]]);
+track('s5a',[[161.9,{o:0,x:16}],[162.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s5b',[[161.9,{o:0,x:-16}],[162.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s5c',[[175.9,{o:0,y:8}],[176.7,{o:1,y:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s6a',[[189.9,{o:0,y:14}],[190.7,{o:1,y:0}],[237.0,{o:1}]]);
+track('s6b',[[196.9,{o:0,y:14}],[197.7,{o:1,y:0}],[237.0,{o:1}]]);
+track('s6c',[[231.9,{o:0,y:8}],[232.7,{o:1,y:0}],[237.0,{o:1}]]);
+
+const NARR=[
+ [6.5,11.2,'四台交换机连成一个环，任意两台之间都有两条路。'],
+ [11.6,16.4,'环是多余的：一个广播绕一圈，会越绕越多。'],
+ [16.8,22.2,'STP 的办法，是把它剪成一棵树。'],
+ [22.6,29.0,'命题：在单环拓扑中，STP 按 根桥ID、根路径开销、发送者桥ID、端口ID 逐级比较，把唯一多余端口置 Discarding，使任意两接入端口间路径唯一。'],
+ [29.4,35.5,'怎么剪？先选一个根桥。'],
+ [35.9,42.5,'比的是桥ID：优先级加 MAC，越小越优先。'],
+ [42.9,49.5,'根桥定了，每台非根交换机选一个根端口，离根最近的那个。'],
+ [49.9,56.5,'每一个网段，再选出指定端口。'],
+ [56.9,63.5,'还剩下的端口，就置成 Discarding，不再转发。'],
+ [63.9,70.5,'于是环上的每一个圈，都被剪掉了一个口。'],
+ [70.9,77.5,'剩下的，是一棵没有环的树。'],
+ [77.9,84.5,'任意两个接入端口之间，路径只剩一条。'],
+ [84.9,91.5,'这就是命题的后半句：多出来的端口，只有一个被挡住。'],
+ [91.9,98.5,'命题再说一遍：STP 逐级比较，把唯一多余端口置 Discarding，路径唯一。'],
+ [98.9,105.5,'那为什么它能算准？比较的次序是死的：'],
+ [105.9,112.5,'先比根桥ID，一样再比根路径开销，再比发送者桥ID，最后比端口ID。'],
+ [112.9,119.5,'这道题只有这四个数，谁小谁赢。'],
+ [119.9,126.5,'反过来，只改一个条件：把 LSW4 的优先级从 32768 改成 0。'],
+ [126.9,133.5,'原来它是被挡住的那一边。'],
+ [133.9,140.5,'现在它桥ID最小，直接成了根桥。'],
+ [140.9,147.5,'根一换，所有离根最近的重算，阻塞端口跟着搬家。'],
+ [147.9,154.5,'拓扑没动、链路没动，动的只有优先级这一个数。'],
+ [154.9,161.5,'这就是唯一的那个关键条件。'],
+ [161.9,168.5,'改回去：优先级回到 32768。'],
+ [168.9,175.5,'根回到原来那台，阻塞端口搬回原位。'],
+ [175.9,182.5,'分屏：一边改之前，一边改之后，只有根变了。'],
+ [182.9,189.5,'所以 STP 选根靠的是比较，不是拓扑本身。'],
+ [189.9,196.5,'边界：树是剪掉了，可被剪掉的那条链路，全程闲着。'],
+ [196.9,203.5,'它不转发；只有断链时才会重新算树，那时候要等转发延迟。'],
+ [203.9,210.5,'收敛慢、第二路闲，这两个毛病，下一集 RSTP 来治。'],
+ [210.9,217.5,'回头看：STP 用四个比较量，把环剪成一棵树。'],
+ [217.9,224.5,'根桥只有一个，阻塞端口也只在一个口。'],
+ [224.9,231.5,'命题收束：在单环拓扑中，STP 按 根桥ID、根路径开销、发送者桥ID、端口ID 逐级比较，把唯一多余端口置 Discarding，使任意两接入端口间路径唯一。'],
+ [231.9,238.5,'下一集：不等定时器，先握手。']
+];
+const S={t:0,play:true,subs:false};let T0=performance.now();
+function r(t){for(const[el,ks]of TR){if(!el)continue;let a=ks[0],b=ks[0];if(t<=ks[0][0])a=b=ks[0];else if(t>=ks[ks.length-1][0])a=b=ks[ks.length-1];else for(let i=0;i<ks.length-1;i++)if(t>=ks[i][0]&&t<=ks[i+1][0]){a=ks[i];b=ks[i+1];break}let p=b[0]===a[0]?1:(t-a[0])/(b[0]-a[0]);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const A=a[1],B=b[1],o0=A.o??1,o1=B.o??A.o??1,x0=A.x??0,x1=B.x??A.x??0,y0=A.y??0,y1=B.y??A.y??0,s0=A.s??1,s1=B.s??A.s??1;el.style.opacity=o0+(o1-o0)*p;el.style.transform=`translate(${x0+(x1-x0)*p}px,${y0+(y1-y0)*p}px) scale(${s0+(s1-s0)*p})`;}}
+function fit(){E('stage').style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`}
+addEventListener('resize',fit);
+function tick(n){if(S.play){S.t=(n-T0)/1000;if(S.t>=TOTAL){S.t=TOTAL;S.play=false}}r(S.t);const sb=E('sub');if(S.subs){sb.classList.remove('off');let c='';for(const[a,b,x]of NARR)if(S.t>=a&&S.t<=b){c=x;break}sb.firstElementChild.textContent=c;sb.style.opacity=c?1:0}else sb.classList.add('off');requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){S.play=!S.play;if(S.play)T0=performance.now()-S.t*1000;e.preventDefault()}if(k==='r'){S.t=0;S.play=true;T0=performance.now()}if(k==='s')S.subs=!S.subs;if(k==='f'){const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen()}});
+(function(){fit();const q=new URLSearchParams(location.search);S.subs=q.get('subs')==='1';if(q.get('t')!==null){S.t=parseFloat(q.get('t'));if(q.get('pause')==='1')S.play=false;T0=performance.now()-S.t*1000}r(S.t);requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>

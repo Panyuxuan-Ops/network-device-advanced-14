@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EP02 · 学习页</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-ep="02">
+<a class="skip" href="#lesson">跳到主内容</a>
+
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="../index.html"><span class="mark">ND</span><span>网络设备高级应用<small>PROPOSITION LAB · 14</small></span></a>
+    <button class="hamburger" type="button" aria-label="菜单" aria-expanded="false">☰ 目录</button>
+    <nav class="nav" aria-label="主导航">
+      <a href="../index.html">首页</a>
+      <a href="../catalog.html" aria-current="page">课程目录</a>
+      <a href="../propositions.html">命题表</a>
+    </nav>
+  </div>
+</header>
+
+<div class="lesson-top">
+  <a class="back" href="../catalog.html">← 课程目录</a>
+  <span class="lesson-id" id="lnum">EP02</span>
+  <span class="lesson-name" id="lname"></span>
+  <span class="lesson-progress" id="lprog"></span>
+</div>
+
+<main id="lesson" class="deck" aria-live="polite"></main>
+
+<div class="modal" id="quizDialog" role="dialog" aria-modal="true" aria-labelledby="quizTitle" aria-hidden="true">
+  <div class="modal-panel" tabindex="-1">
+    <div class="modal-top"><h3 id="quizTitle">本节随堂练习</h3><button id="closeQuiz" type="button" aria-label="关闭">×</button></div>
+    <div class="banner" id="banner" hidden></div>
+    <div id="quizHost"></div>
+    <div class="modal-foot">
+      <button class="mini-btn" id="redoQuiz" type="button">重做</button>
+      <button class="mini-btn primary" id="closeQuiz2" type="button">关闭，继续学习</button>
+      <span class="stat" id="qstat"></span>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="inner">
+    <span>© 2026 网络设备高级应用 · 命题实证 14 集　·　作者：潘雨轩</span>
+    <span>代码 MIT 开源　·　视频不随源码分发</span>
+  </div>
+</footer>
+
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/lesson.js"></script>
+</body>
+</html>

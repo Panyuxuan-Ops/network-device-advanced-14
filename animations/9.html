@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP09 VRRP 监视上行：网关活着，路却断了</title>
+<style>
+:root{--bg:#0E1621;--p:#151F2C;--p2:#1B2836;--ln:#26374A;--ink:#E8EEF5;--dim:#8FA0B3;--cy:#35C4B5;--am:#F5A524;--rd:#E5443B;--bl:#4C8DFF}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#05080C;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;cursor:none}
+#stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;transform-origin:center;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#hd{position:absolute;left:64px;top:26px;font-size:20px;color:var(--cy);letter-spacing:.2em}
+#ht{position:absolute;left:64px;top:58px;font-size:34px;font-weight:700}
+.dev{position:absolute;background:var(--p2);border:1px solid var(--ln);border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;gap:2px;z-index:5}
+.dev .n{font-size:21px;font-weight:600}.dev .s{font-size:14px;color:var(--dim)}
+.box{position:absolute;background:var(--p);border:1px solid var(--ln);border-radius:14px;z-index:2;padding:18px 22px}
+.chip{position:absolute;padding:8px 14px;border-radius:10px;font-size:20px;font-weight:600;background:var(--p);border:1px solid var(--ln);z-index:6;white-space:nowrap}
+.cy{color:var(--cy);border-color:#2A6E68}.am{color:var(--am);border-color:#7A5A18}.rd{color:var(--rd);border-color:#6E2A28}.bl{color:var(--bl);border-color:#2C4C86}
+.prop{position:absolute;left:110px;top:150px;width:1700px;font-size:28px;line-height:1.5;color:var(--am);font-weight:600;z-index:8}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none}
+.ln2{fill:none;stroke:#42586E;stroke-width:3}
+.rd2{fill:none;stroke:var(--rd);stroke-width:5;stroke-dasharray:9 9}
+.am2{fill:none;stroke:var(--am);stroke-width:5}
+#sub{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:38px;color:#F2F6FA;z-index:20}
+#sub span{background:rgba(6,10,16,.55);padding:6px 18px;border-radius:10px}
+#sub.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hd">第 09 集　·　VRRP 监视上行</div>
+  <div id="ht">网关活着，路却断了</div>
+
+  <div id="prop" class="prop">VRRP 监视上行接口，上行 Down 时降低本机优先级指定值，使对端更高而抢占 Master；不配监视则下行活、上行断的 Master 继续吸流量并丢弃。</div>
+
+  <div id="sw2" class="dev" style="left:260px;top:380px;width:300px;height:96px"><div class="n">LSW2</div><div class="s">vlanif 1 · 192.168.1.2/30</div></div>
+  <div id="sw3" class="dev" style="left:1360px;top:380px;width:300px;height:96px"><div class="n">LSW3</div><div class="s">vlanif 1 · 192.168.1.6/30</div></div>
+  <div id="up" class="box" style="left:760px;top:200px;width:400px;height:96px;border-color:#2E4A5F">
+    <div style="font-size:20px;color:var(--am);font-weight:600">上行（vlanif 1 这一侧）</div>
+    <div style="font-size:20px;margin-top:6px;color:var(--dim)">track 监视的就是它</div>
+  </div>
+  <div id="vip" class="box" style="left:740px;top:440px;width:440px;height:100px;border-color:#7A5A18">
+    <div style="font-size:20px;color:var(--am);font-weight:600">VIP 10.0.10.254（VRID 10）</div>
+    <div style="font-size:18px;margin-top:4px;color:var(--dim)">VIP 10.0.20.254（VRID 20）</div>
+  </div>
+  <div id="pc1" class="dev" style="left:300px;top:780px;width:220px;height:74px"><div class="n">PC1</div><div class="s">10.0.10.1</div></div>
+  <div id="pc2" class="dev" style="left:1400px;top:780px;width:220px;height:74px"><div class="n">PC2</div><div class="s">10.0.20.2</div></div>
+
+  <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+    <path id="u1" class="ln2" d="M560 400 L780 296"/>
+    <path id="u2" class="ln2" d="M1360 400 L1140 296"/>
+    <path id="l1" class="ln2" d="M410 476 L700 540"/>
+    <path id="l2" class="ln2" d="M1510 476 L1220 540"/>
+    <path id="p1" class="ln2" d="M420 780 L560 560"/>
+    <path id="p2" class="ln2" d="M1500 780 L1360 560"/>
+    <path id="cut" class="rd2" d="M700 268 L760 250" style="opacity:0"/>
+  </svg>
+
+  <div id="pri" class="chip am" style="left:260px;top:500px;font-size:19px">优先级 120　　优先级 120</div>
+  <div id="trk" class="chip cy" style="left:260px;top:560px;font-size:19px">track vlanif 1</div>
+  <div id="mst" class="chip cy" style="left:260px;top:300px;font-size:19px">Master（VRID 10）</div>
+  <div id="bkp" class="chip bl" style="left:1360px;top:300px;font-size:19px">Backup（VRID 10）</div>
+
+  <div id="s4a" class="chip rd" style="left:640px;top:690px;font-size:19px">撤掉 track：上行断，它照样发通告</div>
+  <div id="s4b" class="chip rd" style="left:640px;top:750px;font-size:19px">主机继续把流量交给它 → 收下 → 丢弃</div>
+  <div id="s4c" class="chip rd" style="left:900px;top:640px;font-size:19px">黑洞</div>
+
+  <div id="s5a" class="box" style="left:120px;top:250px;width:800px;height:240px;border-color:#6E2A28">
+    <div style="font-size:24px;color:var(--rd);font-weight:600">不监视</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">上行断了，Master 还在</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">流量收到就丢，黑洞</div>
+  </div>
+  <div id="s5b" class="box" style="left:1000px;top:250px;width:800px;height:240px;border-color:#2A6E68">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">监视上行</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">优先级 120 → 90，让出 Master</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">对端 120 接手，流量绕行</div>
+  </div>
+
+  <div id="s6a" class="box" style="left:120px;top:270px;width:800px;height:210px">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">track 的作用</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">把上行状态翻译成优先级</div>
+  </div>
+  <div id="s6b" class="box" style="left:1000px;top:270px;width:800px;height:210px;border-color:#7A5A18">
+    <div style="font-size:24px;color:var(--am);font-weight:600">边界</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">只监视配置的那条接口，其他链路断了它不知道</div>
+  </div>
+  <div id="s6c" class="chip am" style="left:120px;top:560px;font-size:22px">下一集：OSPF 引入静态路由</div>
+
+  <div id="sub" class="off"><span></span></div>
+</div>
+<script>
+const TOTAL=236.0;
+const E=id=>document.getElementById(id),TR=[],track=(i,k)=>TR.push([E(i),k]);
+track('prop',[[6.0,{o:0}],[6.8,{o:1}],[28.6,{o:1}],[29.2,{o:0}],[105.5,{o:0}],[106.3,{o:1}],[112.0,{o:1}],[112.6,{o:0}],[203.5,{o:0}],[204.3,{o:1}],[217.0,{o:1}]]);
+['sw2','sw3','up','vip','pc1','pc2'].forEach((id,i)=>track(id,[[6.2+i*0.2,{o:0,y:12}],[7.4+i*0.2,{o:1,y:0}],[150.0,{o:1}],[150.6,{o:0}]]));
+['u1','u2','l1','l2','p1','p2'].forEach((id,i)=>track(id,[[8.2+i*0.12,{o:0}],[9.0+i*0.12,{o:.75}],[150.0,{o:.75}],[150.6,{o:0}]]));
+track('pri',[[35.9,{o:0,y:8}],[36.7,{o:1,y:0}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('trk',[[42.9,{o:0,y:8}],[43.7,{o:1,y:0}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('mst',[[70.9,{o:0,y:8}],[71.7,{o:1,y:0}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('bkp',[[70.9,{o:0,y:8}],[71.7,{o:1,y:0}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('s4a',[[119.9,{o:0,s:.94}],[120.7,{o:1,s:1}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('s4b',[[133.9,{o:0}],[134.7,{o:1}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('s4c',[[140.9,{o:0,s:.9}],[141.7,{o:1,s:1}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('cut',[[84.9,{o:0}],[85.7,{o:1}],[150.0,{o:1}],[150.6,{o:0}]]);
+track('s5a',[[154.9,{o:0,x:16}],[155.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s5b',[[154.9,{o:0,x:-16}],[155.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s6a',[[189.9,{o:0,y:14}],[190.7,{o:1,y:0}],[232.0,{o:1}]]);
+track('s6b',[[196.9,{o:0,y:14}],[197.7,{o:1,y:0}],[232.0,{o:1}]]);
+track('s6c',[[224.9,{o:0,y:8}],[225.7,{o:1,y:0}],[232.0,{o:1}]]);
+
+const NARR=[
+ [6.5,11.2,'上一集：VRRP 让网关断了有人接。'],
+ [11.6,16.4,'可有一种情况它接不了：路由器活着，上行断了。'],
+ [16.8,22.2,'主路由器还在发通告，备路由器以为一切正常。'],
+ [22.6,29.0,'主机照旧把包发给它，它收了，却出不去，这就是黑洞。'],
+ [29.4,35.5,'命题：VRRP 监视上行接口，上行 Down 时降低本机优先级指定值，使对端更高而抢占 Master；不配监视则下行活、上行断的 Master 继续吸流量并丢弃。'],
+ [35.9,42.5,'3.2.4 的拓扑：LSW2、LSW3 两台三层交换机。'],
+ [42.9,49.5,'它们各自主一个 VLAN 的网关：VRID 10 和 VRID 20。'],
+ [49.9,56.5,'优先级都配 120，并加一条 track：监视上行的 vlanif 1。'],
+ [56.9,63.5,'正常情况下，谁优先级高谁当主。'],
+ [63.9,70.5,'AR1 和 AR2 也一样：VRID 30，优先级 120，track interface。'],
+ [70.9,77.5,'正常情况下，它们一主一备。'],
+ [77.9,84.5,'现在拔掉主控的上行链路。'],
+ [84.9,91.5,'track 发现 vlanif 1 down，把本机优先级降 30。'],
+ [91.9,98.5,'120 减 30 等于 90，比对手低。'],
+ [98.9,105.5,'对端抢过 Master，网关搬家。'],
+ [105.9,112.5,'命题再说一遍：监视上行，上行断就降优先级让位。'],
+ [112.9,119.5,'反过来，只改一个条件：把 track 撤掉。'],
+ [119.9,126.5,'上行断了，它照样是 Master，照样发通告。'],
+ [126.9,133.5,'备机以为它还好，不动。'],
+ [133.9,140.5,'主机继续把流量交给它。'],
+ [140.9,147.5,'它收下，然后丢弃，黑洞。'],
+ [147.9,154.5,'链路都在、网关也活着，可流量出不去。'],
+ [154.9,161.5,'恢复 track：上行断，优先级 120 降到 90。'],
+ [161.9,168.5,'对端 120 接任 Master。'],
+ [168.9,175.5,'分屏：不监视就黑洞，监视了就切换。'],
+ [175.9,182.5,'所以 track 是把上行状态翻译成优先级。'],
+ [182.9,189.5,'边界：track 只管配置的那条接口，别的链路断了它不知道。'],
+ [189.9,196.5,'回头看：网关在，不代表路在。'],
+ [196.9,203.5,'VRRP 看的是邻居，track 看的是自己的上行。'],
+ [203.9,210.5,'命题收束：监视上行接口，上行 Down 降优先级让位；不监视则黑洞。'],
+ [210.9,217.5,'优先级降的数值，要让它低于对端。'],
+ [217.9,224.5,'所以 120 减 30 得 90，正好让位。'],
+ [224.9,231.5,'下一集：IS-IS 的分级。']
+];
+const S={t:0,play:true,subs:false};let T0=performance.now();
+function r(t){for(const[el,ks]of TR){if(!el)continue;let a=ks[0],b=ks[0];if(t<=ks[0][0])a=b=ks[0];else if(t>=ks[ks.length-1][0])a=b=ks[ks.length-1];else for(let i=0;i<ks.length-1;i++)if(t>=ks[i][0]&&t<=ks[i+1][0]){a=ks[i];b=ks[i+1];break}let p=b[0]===a[0]?1:(t-a[0])/(b[0]-a[0]);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const A=a[1],B=b[1],o0=A.o??1,o1=B.o??A.o??1,x0=A.x??0,x1=B.x??A.x??0,y0=A.y??0,y1=B.y??A.y??0,s0=A.s??1,s1=B.s??A.s??1;el.style.opacity=o0+(o1-o0)*p;el.style.transform=`translate(${x0+(x1-x0)*p}px,${y0+(y1-y0)*p}px) scale(${s0+(s1-s0)*p})`;}}
+function fit(){E('stage').style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`}
+addEventListener('resize',fit);
+function tick(n){if(S.play){S.t=(n-T0)/1000;if(S.t>=TOTAL){S.t=TOTAL;S.play=false}}r(S.t);const sb=E('sub');if(S.subs){sb.classList.remove('off');let c='';for(const[a,b,x]of NARR)if(S.t>=a&&S.t<=b){c=x;break}sb.firstElementChild.textContent=c;sb.style.opacity=c?1:0}else sb.classList.add('off');requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){S.play=!S.play;if(S.play)T0=performance.now()-S.t*1000;e.preventDefault()}if(k==='r'){S.t=0;S.play=true;T0=performance.now()}if(k==='s')S.subs=!S.subs;if(k==='f'){const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen()}});
+(function(){fit();const q=new URLSearchParams(location.search);S.subs=q.get('subs')==='1';if(q.get('t')!==null){S.t=parseFloat(q.get('t'));if(q.get('pause')==='1')S.play=false;T0=performance.now()-S.t*1000}r(S.t);requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP06 灵活 QinQ 按内层选外层</title>
+<style>
+:root{--bg:#0E1621;--p:#151F2C;--p2:#1B2836;--ln:#26374A;--ink:#E8EEF5;--dim:#8FA0B3;--cy:#35C4B5;--am:#F5A524;--rd:#E5443B;--bl:#4C8DFF}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#05080C;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;cursor:none}
+#stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;transform-origin:center;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#hd{position:absolute;left:64px;top:26px;font-size:20px;color:var(--cy);letter-spacing:.2em}
+#ht{position:absolute;left:64px;top:58px;font-size:34px;font-weight:700}
+.box{position:absolute;background:var(--p);border:1px solid var(--ln);border-radius:14px;z-index:2;padding:18px 22px}
+.chip{position:absolute;padding:8px 14px;border-radius:10px;font-size:20px;font-weight:600;background:var(--p);border:1px solid var(--ln);z-index:6;white-space:nowrap}
+.cy{color:var(--cy);border-color:#2A6E68}.am{color:var(--am);border-color:#7A5A18}.rd{color:var(--rd);border-color:#6E2A28}.bl{color:var(--bl);border-color:#2C4C86}
+.prop{position:absolute;left:110px;top:150px;width:1700px;font-size:30px;line-height:1.5;color:var(--am);font-weight:600;z-index:8}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none}
+.ln2{fill:none;stroke:#42586E;stroke-width:3}
+#sub{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:38px;color:#F2F6FA;z-index:20}
+#sub span{background:rgba(6,10,16,.55);padding:6px 18px;border-radius:10px}
+#sub.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hd">第 06 集　·　灵活 QinQ</div>
+  <div id="ht">按内层，选外层</div>
+
+  <div id="prop" class="prop">灵活 QinQ 按内层 C-VLAN 选外层 S-VLAN；同一物理口内层不同则外层不同，骨干分路径。</div>
+
+  <div id="in10" class="chip cy" style="left:140px;top:300px;font-size:22px">客户 VLAN 10</div>
+  <div id="in20" class="chip bl" style="left:140px;top:380px;font-size:22px">客户 VLAN 20</div>
+  <div id="port" class="box" style="left:520px;top:250px;width:520px;height:300px">
+    <div style="font-size:22px;color:var(--am);font-weight:600">同一物理口（PE-A）</div>
+    <div style="font-size:22px;margin-top:18px">内层 10 → 外层 100</div>
+    <div style="font-size:22px;margin-top:14px">内层 20 → 外层 200</div>
+  </div>
+  <div id="bb" class="box" style="left:1180px;top:250px;width:560px;height:300px">
+    <div style="font-size:22px;color:var(--cy);font-weight:600">骨干</div>
+    <div style="font-size:22px;margin-top:18px">外层 100 这条道</div>
+    <div style="font-size:22px;margin-top:14px">外层 200 这条道</div>
+  </div>
+
+  <div id="s4a" class="chip rd" style="left:520px;top:580px;font-size:19px">只改一条：内层 20 → 外层 100</div>
+  <div id="s4b" class="chip rd" style="left:1180px;top:590px;font-size:19px">两条业务挤到同一条外层</div>
+  <div id="s4c" class="chip rd" style="left:1180px;top:660px;font-size:19px">分流消失</div>
+
+  <div id="s5a" class="box" style="left:120px;top:250px;width:800px;height:240px;border-color:#2A6E68">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">外层不同</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">10 走 100，20 走 200</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">骨干分两条路</div>
+  </div>
+  <div id="s5b" class="box" style="left:1000px;top:250px;width:800px;height:240px;border-color:#6E2A28">
+    <div style="font-size:24px;color:var(--rd);font-weight:600">外层相同</div>
+    <div style="font-size:26px;margin-top:24px;color:var(--ink)">20 也走 100</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">只剩一条路</div>
+  </div>
+
+  <div id="s6a" class="box" style="left:120px;top:270px;width:800px;height:210px">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">基本 QinQ</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">一个客户，一个外层号</div>
+  </div>
+  <div id="s6b" class="box" style="left:1000px;top:270px;width:800px;height:210px;border-color:#7A5A18">
+    <div style="font-size:24px;color:var(--am);font-weight:600">灵活 QinQ</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">同一物理口，按内层挑外层</div>
+  </div>
+  <div id="s6c" class="chip am" style="left:120px;top:560px;font-size:22px">下一集：两台路由器，共用一个网关地址</div>
+
+  <div id="sub" class="off"><span></span></div>
+</div>
+<script>
+const TOTAL=236.0;
+const E=id=>document.getElementById(id),TR=[],track=(i,k)=>TR.push([E(i),k]);
+track('prop',[[6.0,{o:0}],[6.8,{o:1}],[28.6,{o:1}],[29.2,{o:0}],[84.5,{o:0}],[85.3,{o:1}],[91.5,{o:1}],[92.1,{o:0}],[217.5,{o:0}],[218.3,{o:1}],[231.5,{o:1}]]);
+track('in10',[[6.2,{o:0,y:10}],[7.0,{o:1,y:0}],[154.0,{o:1}],[154.6,{o:0}]]);
+track('in20',[[6.4,{o:0,y:10}],[7.2,{o:1,y:0}],[154.0,{o:1}],[154.6,{o:0}]]);
+track('port',[[8.0,{o:0,y:12}],[9.0,{o:1,y:0}],[154.0,{o:1}],[154.6,{o:0}]]);
+track('bb',[[8.4,{o:0,y:12}],[9.4,{o:1,y:0}],[154.0,{o:1}],[154.6,{o:0}]]);
+track('s4a',[[91.9,{o:0,s:.94}],[92.7,{o:1,s:1}],[154.0,{o:1}],[154.6,{o:0}]]);
+track('s4b',[[105.9,{o:0}],[106.7,{o:1}],[154.0,{o:1}],[154.6,{o:0}]]);
+track('s4c',[[112.9,{o:0}],[113.7,{o:1}],[154.0,{o:1}],[154.6,{o:0}]]);
+track('s5a',[[161.9,{o:0,x:16}],[162.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s5b',[[161.9,{o:0,x:-16}],[162.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s6a',[[189.9,{o:0,y:14}],[190.7,{o:1,y:0}],[232.0,{o:1}]]);
+track('s6b',[[196.9,{o:0,y:14}],[197.7,{o:1,y:0}],[232.0,{o:1}]]);
+track('s6c',[[224.9,{o:0,y:8}],[225.7,{o:1,y:0}],[232.0,{o:1}]]);
+
+const NARR=[
+ [6.5,11.2,'还是那条骨干，还是那个客户。'],
+ [11.6,16.4,'上一集，一个客户整段走一个外层 100。'],
+ [16.8,22.2,'可客户内部，还有两条业务：VLAN 10 和 VLAN 20。'],
+ [22.6,29.0,'命题：灵活 QinQ 按内层 C-VLAN 选外层 S-VLAN；同一物理口内层不同则外层不同，骨干分路径。'],
+ [29.4,35.5,'为什么要在内层挑？因为骨干的老办法，只看外层。'],
+ [35.9,42.5,'如果两条业务打同一个外层，它们又挤到一条道上。'],
+ [42.9,49.5,'灵活 QinQ 加了一张策略表。'],
+ [49.9,56.5,'内层 VLAN 10，配外层 VLAN 100。'],
+ [56.9,63.5,'内层 VLAN 20，配外层 VLAN 200。'],
+ [63.9,70.5,'在同一个物理口上，收到内层 10 就压 100；收到内层 20 就压 200。'],
+ [70.9,77.5,'于是两条业务，在骨干上走两条外层路径。'],
+ [77.9,84.5,'骨干只认外层，这两条路，它替客户分好了。'],
+ [84.9,91.5,'命题再说一遍：按内层选外层，同一物理口，内层不同则外层不同。'],
+ [91.9,98.5,'现在改一个条件：把内层 20 到外层 200 这条策略，改成内层 20 到外层 100。'],
+ [98.9,105.5,'两条业务，从此打上了同一个外层 100。'],
+ [105.9,112.5,'骨干上，它们又合成了同一条通道。'],
+ [112.9,119.5,'分流消失：两条路，只剩一条。'],
+ [119.9,126.5,'内层标签还在，内层 10 和内层 20 依然是两个。'],
+ [126.9,133.5,'可骨干只读外层，它看不出区别来。'],
+ [133.9,140.5,'这就是这一集改的唯一条件：一条映射。'],
+ [140.9,147.5,'改回去：内层 20 回到外层 200。'],
+ [147.9,154.5,'两条外层路径又分开，骨干上又各走各的。'],
+ [154.9,161.5,'分屏：外层不同，分路；外层相同，合路。'],
+ [161.9,168.5,'所以灵活这两个字，落点就在这张表里。'],
+ [168.9,175.5,'基本 QinQ：一个客户、一个外层号。'],
+ [175.9,182.5,'灵活 QinQ：一个物理口、按内层挑外层。'],
+ [182.9,189.5,'边界：这张表是本地配的，两端要对得上，否则对岸剥下外层，内层对不上号。'],
+ [189.9,196.5,'所以表要两端一致。'],
+ [196.9,203.5,'回头看：内层决定用哪一层外层，外层决定走哪条路。'],
+ [203.9,210.5,'骨干从头到尾，做的还是同一件事：只看最外层。'],
+ [210.9,217.5,'这一集的命题，就落在这张映射表上。'],
+ [217.9,224.5,'命题收束：灵活 QinQ 按内层 C-VLAN 选外层 S-VLAN；同一物理口内层不同则外层不同，骨干分路径。'],
+ [224.9,231.5,'下一集：两台路由器，共用一个网关地址。']
+];
+const S={t:0,play:true,subs:false};let T0=performance.now();
+function r(t){for(const[el,ks]of TR){if(!el)continue;let a=ks[0],b=ks[0];if(t<=ks[0][0])a=b=ks[0];else if(t>=ks[ks.length-1][0])a=b=ks[ks.length-1];else for(let i=0;i<ks.length-1;i++)if(t>=ks[i][0]&&t<=ks[i+1][0]){a=ks[i];b=ks[i+1];break}let p=b[0]===a[0]?1:(t-a[0])/(b[0]-a[0]);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const A=a[1],B=b[1],o0=A.o??1,o1=B.o??A.o??1,x0=A.x??0,x1=B.x??A.x??0,y0=A.y??0,y1=B.y??A.y??0,s0=A.s??1,s1=B.s??A.s??1;el.style.opacity=o0+(o1-o0)*p;el.style.transform=`translate(${x0+(x1-x0)*p}px,${y0+(y1-y0)*p}px) scale(${s0+(s1-s0)*p})`;}}
+function fit(){E('stage').style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`}
+addEventListener('resize',fit);
+function tick(n){if(S.play){S.t=(n-T0)/1000;if(S.t>=TOTAL){S.t=TOTAL;S.play=false}}r(S.t);const sb=E('sub');if(S.subs){sb.classList.remove('off');let c='';for(const[a,b,x]of NARR)if(S.t>=a&&S.t<=b){c=x;break}sb.firstElementChild.textContent=c;sb.style.opacity=c?1:0}else sb.classList.add('off');requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){S.play=!S.play;if(S.play)T0=performance.now()-S.t*1000;e.preventDefault()}if(k==='r'){S.t=0;S.play=true;T0=performance.now()}if(k==='s')S.subs=!S.subs;if(k==='f'){const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen()}});
+(function(){fit();const q=new URLSearchParams(location.search);S.subs=q.get('subs')==='1';if(q.get('t')!==null){S.t=parseFloat(q.get('t'));if(q.get('pause')==='1')S.play=false;T0=performance.now()-S.t*1000}r(S.t);requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>

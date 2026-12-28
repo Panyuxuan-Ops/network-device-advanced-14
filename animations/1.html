@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP01 VLAN 之间，ARP 过不去</title>
+<style>
+:root{--bg:#0E1621;--p:#151F2C;--p2:#1B2836;--ln:#26374A;--ink:#E8EEF5;--dim:#8FA0B3;--cy:#35C4B5;--am:#F5A524;--rd:#E5443B;--bl:#4C8DFF}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#05080C;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;cursor:none}
+#stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;transform-origin:center;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#hd{position:absolute;left:64px;top:26px;font-size:20px;color:var(--cy);letter-spacing:.2em}
+#ht{position:absolute;left:64px;top:58px;font-size:34px;font-weight:700}
+.dev{position:absolute;background:var(--p2);border:1px solid var(--ln);border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;gap:2px;z-index:5}
+.dev .n{font-size:21px;font-weight:600}.dev .s{font-size:14px;color:var(--dim)}
+.box{position:absolute;background:var(--p);border:1px solid var(--ln);border-radius:14px;z-index:2}
+.chip{position:absolute;padding:8px 14px;border-radius:10px;font-size:20px;font-weight:600;background:var(--p);border:1px solid var(--ln);z-index:6;white-space:nowrap}
+.cy{color:var(--cy);border-color:#2A6E68}.am{color:var(--am);border-color:#7A5A18}.rd{color:var(--rd);border-color:#6E2A28}.bl{color:var(--bl);border-color:#2C4C86}
+.cap{position:absolute;font-size:28px;line-height:1.55}
+.prop{position:absolute;left:110px;top:150px;width:1700px;font-size:32px;line-height:1.5;color:var(--am);font-weight:600;z-index:8}
+.lbl{position:absolute;font-size:20px;color:var(--dim)}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none}
+.ln2{fill:none;stroke:#42586E;stroke-width:3}
+.cy2{fill:none;stroke:var(--cy);stroke-width:4}.am2{fill:none;stroke:var(--am);stroke-width:4}.bl2{fill:none;stroke:var(--bl);stroke-width:4}.rd2{fill:none;stroke:var(--rd);stroke-width:4}
+#sub{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:38px;color:#F2F6FA;z-index:20}
+#sub span{background:rgba(6,10,16,.55);padding:6px 18px;border-radius:10px}
+#sub.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hd">第 01 集　·　VLAN / Trunk</div>
+  <div id="ht">VLAN 之间，ARP 过不去</div>
+
+  <div id="prop" class="prop">分属不同 VLAN 的两台 PC，即使 IP 同网段、掩码相同，也无法完成 ARP，所以不能通信。</div>
+
+  <div id="l1" class="dev" style="left:420px;top:300px;width:230px;height:86px"><div class="n">LSW1</div><div class="s">VLAN 10</div></div>
+  <div id="l2" class="dev" style="left:1270px;top:300px;width:230px;height:86px"><div class="n">LSW2</div><div class="s">VLAN 20</div></div>
+  <div id="l3" class="dev" style="left:420px;top:640px;width:230px;height:86px"><div class="n">LSW3</div><div class="s">VLAN 20</div></div>
+  <div id="l4" class="dev" style="left:1270px;top:640px;width:230px;height:86px"><div class="n">LSW4</div><div class="s">VLAN 10</div></div>
+  <div id="p1" class="dev" style="left:130px;top:480px;width:210px;height:76px"><div class="n">PC1</div><div class="s">VLAN 10　10.0.10.1</div></div>
+  <div id="p2" class="dev" style="left:1570px;top:480px;width:210px;height:76px"><div class="n">PC2</div><div class="s">VLAN 20　10.0.20.1</div></div>
+  <div id="p3" class="dev" style="left:130px;top:820px;width:210px;height:76px"><div class="n">PC3</div><div class="s">VLAN 20　10.0.20.2</div></div>
+  <div id="p4" class="dev" style="left:1570px;top:820px;width:210px;height:76px"><div class="n">PC4</div><div class="s">VLAN 10　10.0.10.2</div></div>
+
+  <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+    <path id="t12" class="ln2" d="M650 340 L1270 340"/>
+    <path id="t13" class="ln2" d="M535 386 L535 640"/>
+    <path id="t24" class="ln2" d="M1385 386 L1385 640"/>
+    <path id="t34" class="ln2" d="M650 683 L1270 683"/>
+    <path id="a1" class="ln2" d="M340 518 L420 370"/>
+    <path id="a2" class="ln2" d="M1500 518 L1270 370"/>
+    <path id="a3" class="ln2" d="M340 842 L420 690"/>
+    <path id="a4" class="ln2" d="M1500 842 L1270 690"/>
+    <path id="path10" class="cy2" d="M340 518 L535 386 L650 340 L1270 340 L1385 386 L1385 640 L1270 683 L650 683 L535 640 L535 386" style="opacity:0"/>
+  </svg>
+  <div id="tg1" class="chip cy" style="left:800px;top:296px;font-size:16px;padding:4px 10px">Trunk · vlan 10</div>
+  <div id="tg2" class="chip cy" style="left:300px;top:600px;font-size:16px;padding:4px 10px">vlan 10, 20</div>
+  <div id="tg3" class="chip cy" style="left:1420px;top:600px;font-size:16px;padding:4px 10px">vlan 10, 20</div>
+  <div id="tg4" class="chip cy" style="left:800px;top:646px;font-size:16px;padding:4px 10px">vlan 10, 20</div>
+
+  <div id="s2a" class="chip cy" style="left:140px;top:930px;font-size:22px">VLAN 10 的广播域：PC1 · PC4</div>
+  <div id="s2b" class="chip bl" style="left:760px;top:930px;font-size:22px">VLAN 20：VLAN 10 的广播进不来</div>
+  <div id="s2x" class="chip rd" style="left:760px;top:270px;font-size:20px">广播停在这条边界</div>
+
+  <div id="s3a" class="chip cy" style="left:160px;top:230px;font-size:22px">PC1 ↔ PC4（同 VLAN 10）：通</div>
+  <div id="s3b" class="chip" style="left:1100px;top:230px;font-size:22px;color:var(--dim)">PC1 ↔ PC2（不同 VLAN）：不通</div>
+
+  <div id="s4a" class="chip rd" style="left:140px;top:930px;font-size:21px">只改一处：PC2 接入端口 VLAN 20 → VLAN 10</div>
+  <div id="s4b" class="chip cy" style="left:760px;top:930px;font-size:21px">PC1 ↔ PC2　立刻通</div>
+  <div id="s4c" class="chip" style="left:760px;top:270px;font-size:19px;color:var(--dim)">IP 没动 · 线没动 · 掩码没动</div>
+
+  <div id="s5a" class="box" style="left:120px;top:240px;width:800px;height:300px;border-color:#2A6E68">
+    <div class="lbl" style="left:24px;top:18px;color:var(--cy);font-size:24px">同 VLAN</div>
+    <div class="lbl" style="left:24px;top:90px;font-size:30px;color:var(--ink)">PC1 ↔ PC4　通</div>
+    <div class="lbl" style="left:24px;top:160px;font-size:22px">ARP 广播能到，回包也能回</div>
+  </div>
+  <div id="s5b" class="box" style="left:980px;top:240px;width:800px;height:300px;border-color:#6E2A28">
+    <div class="lbl" style="left:24px;top:18px;color:var(--rd);font-size:24px">不同 VLAN</div>
+    <div class="lbl" style="left:24px;top:90px;font-size:30px;color:var(--ink)">PC1 ↔ PC2　不通</div>
+    <div class="lbl" style="left:24px;top:160px;font-size:22px">ARP 广播过不去，MAC 学不到</div>
+  </div>
+  <div id="s5c" class="chip am" style="left:760px;top:560px;font-size:22px">只差一个条件：端口 VLAN</div>
+
+  <div id="s6a" class="box" style="left:120px;top:290px;width:800px;height:230px;border-color:#2A6E68">
+    <div class="lbl" style="left:24px;top:20px;color:var(--cy);font-size:24px">二层看的是 VLAN</div>
+    <div class="lbl" style="left:24px;top:90px;font-size:26px;color:var(--ink)">端口属于哪个 VLAN，决定它在哪个广播域</div>
+  </div>
+  <div id="s6b" class="box" style="left:1000px;top:290px;width:800px;height:230px">
+    <div class="lbl" style="left:24px;top:20px;font-size:24px;color:var(--dim)">三层才看 IP</div>
+    <div class="lbl" style="left:24px;top:90px;font-size:26px;color:var(--ink)">跨 VLAN 要通，得经网关 / VLANIF</div>
+  </div>
+  <div id="s6c" class="chip am" style="left:760px;top:560px;font-size:22px">IP 同网段 ≠ 二层可达</div>
+  <div id="s6d" class="lbl" style="left:120px;top:720px;font-size:26px;color:var(--dim)">下一集：多出来一根线，环路就起来了</div>
+
+  <div id="sub" class="off"><span></span></div>
+</div>
+<script>
+const TOTAL=240.0;
+const E=id=>document.getElementById(id),TR=[],track=(i,k)=>TR.push([E(i),k]);
+track('prop',[[6.0,{o:0}],[6.8,{o:1}],[28.6,{o:1}],[29.2,{o:0}],[98.0,{o:0}],[98.8,{o:1}],[104.6,{o:1}],[105.2,{o:0}],[224.0,{o:0}],[224.8,{o:1}],[237.0,{o:1}]]);
+['l1','l2','l3','l4','p1','p2','p3','p4'].forEach((id,i)=>track(id,[[6.2+i*0.2,{o:0,y:12}],[7.4+i*0.2,{o:1,y:0}],[167.6,{o:1}],[168.2,{o:0}]]));
+['t12','t13','t24','t34','a1','a2','a3','a4'].forEach((id,i)=>track(id,[[8.2+i*0.1,{o:0}],[9.0+i*0.1,{o:.75}],[167.6,{o:.75}],[168.2,{o:0}]]));
+['tg1','tg2','tg3','tg4'].forEach((id,i)=>track(id,[[9.4+i*0.15,{o:0}],[10.2+i*0.15,{o:1}],[167.6,{o:1}],[168.2,{o:0}]]));
+track('path10',[[42.9,{o:0}],[44.0,{o:.9}],[56.5,{o:.9}],[57.0,{o:0}]]);
+track('s2a',[[42.9,{o:0,y:12}],[43.8,{o:1,y:0}],[70.0,{o:1}],[70.5,{o:0}]]);
+track('s2b',[[49.9,{o:0,y:12}],[50.8,{o:1,y:0}],[70.0,{o:1}],[70.5,{o:0}]]);
+track('s2x',[[56.9,{o:0,s:.94}],[57.7,{o:1,s:1}],[70.0,{o:1}],[70.5,{o:0}]]);
+track('s3a',[[77.4,{o:0,y:8}],[78.2,{o:1,y:0}],[98.0,{o:1}],[98.6,{o:0}]]);
+track('s3b',[[91.4,{o:0,y:8}],[92.2,{o:1,y:0}],[98.0,{o:1}],[98.6,{o:0}]]);
+track('s4a',[[105.4,{o:0,s:.95}],[106.3,{o:1,s:1}],[146.0,{o:1}],[146.6,{o:0}]]);
+track('s4b',[[133.4,{o:0,y:8}],[134.2,{o:1,y:0}],[146.0,{o:1}],[146.6,{o:0}]]);
+track('s4c',[[112.4,{o:0}],[113.2,{o:1}],[146.0,{o:1}],[146.6,{o:0}]]);
+track('s5a',[[168.4,{o:0,x:20}],[169.4,{o:1,x:0}],[188.0,{o:1}],[188.6,{o:0}]]);
+track('s5b',[[168.8,{o:0,x:-20}],[169.8,{o:1,x:0}],[188.0,{o:1}],[188.6,{o:0}]]);
+track('s5c',[[175.4,{o:0,y:8}],[176.2,{o:1,y:0}],[188.0,{o:1}],[188.6,{o:0}]]);
+track('s6a',[[189.4,{o:0,y:14}],[190.2,{o:1,y:0}],[237.0,{o:1}]]);
+track('s6b',[[196.4,{o:0,y:14}],[197.2,{o:1,y:0}],[237.0,{o:1}]]);
+track('s6c',[[203.4,{o:0,y:8}],[204.2,{o:1,y:0}],[237.0,{o:1}]]);
+track('s6d',[[231.4,{o:0}],[231.9,{o:1}],[238.0,{o:1}]]);
+
+const NARR=[
+ [6.5,11.2,'芯创物流：四台交换机联网，四台 PC 分成两个 VLAN。'],
+ [11.6,16.4,'物流部 VLAN 10，财务部 VLAN 20。'],
+ [16.8,22.2,'两个地址段：10.0.10.0/24 和 10.0.20.0/24。'],
+ [22.6,29.0,'命题：分属不同 VLAN 的两台 PC，即使同网段、同掩码，也无法完成 ARP，所以不能通信。'],
+ [29.4,35.5,'那要是把 PC2 的地址硬改成 10.0.10.2 呢？'],
+ [35.9,42.5,'IP 能配上，可 ARP 请求还是出不了自己的 VLAN。'],
+ [42.9,49.5,'广播帧在交换机里，只在自己的 VLAN 内泛洪。'],
+ [49.9,56.5,'VLAN 10 的端口收得到，VLAN 20 的端口收不到。'],
+ [56.9,63.5,'ARP 请求过不去，PC1 就学不到 PC2 的 MAC。'],
+ [63.9,70.5,'学不到 MAC，帧就封装不出来，通不了。'],
+ [70.9,77.0,'换 PC4 试试：它和 PC1 都在 VLAN 10。'],
+ [77.4,84.0,'同一个广播域，ARP 广播能到，回包也能回来。'],
+ [84.4,91.0,'所以 VLAN 10 里的 PC1、PC4，能互通。'],
+ [91.4,98.0,'通的依据不是 IP，是在不在同一个广播域。'],
+ [98.4,105.0,'命题再说一遍：同网段不同 VLAN，ARP 过不去，不能通信。'],
+ [105.4,112.0,'反过来，只改一个条件：把 PC2 的接入端口从 VLAN 20 划到 VLAN 10。'],
+ [112.4,119.0,'还是同一台 PC、同一个 IP、同一根线。'],
+ [119.4,126.0,'变了的只有端口所属的 VLAN。'],
+ [126.4,133.0,'ARP 请求立刻能泛洪到它，MAC 也学得到。'],
+ [133.4,140.0,'PC1 和 PC2，通了。'],
+ [140.4,147.0,'挡住它们的不是 IP 地址，是端口的 VLAN 归属。'],
+ [147.4,154.0,'这就是这里的唯一关键条件。'],
+ [154.4,161.0,'改回去：端口重新划回 VLAN 20。'],
+ [161.4,168.0,'ARP 又过不去了，通信又断。'],
+ [168.4,175.0,'左边同 VLAN：通；右边不同 VLAN：不通。'],
+ [175.4,182.0,'分屏对照，只差这一个条件。'],
+ [182.4,189.0,'所以二层隔离，分隔的是两件事：IP 地址和 VLAN。'],
+ [189.4,196.0,'IP 同网段，只说明可以三层转发，不代表二层可达。'],
+ [196.4,203.0,'跨 VLAN 要通，得让三层设备来转。'],
+ [203.4,210.0,'那是网关和 VLANIF 的事。下一集先说环路。'],
+ [210.4,217.0,'回头看：端口属于哪个 VLAN，决定了它和谁在一个广播域。'],
+ [217.4,224.0,'一个 VLAN 一个广播域，不同 VLAN 不共享 ARP 广播。'],
+ [224.4,231.0,'命题收束：分属不同 VLAN 的两台 PC，即使同网段、同掩码，也无法完成 ARP，所以不能通信。'],
+ [231.4,238.0,'下一集：多出来一根线，环路就起来了。']
+];
+const S={t:0,play:true,subs:false};let T0=performance.now();
+function r(t){for(const[el,ks]of TR){if(!el)continue;let a=ks[0],b=ks[0];if(t<=ks[0][0])a=b=ks[0];else if(t>=ks[ks.length-1][0])a=b=ks[ks.length-1];else for(let i=0;i<ks.length-1;i++)if(t>=ks[i][0]&&t<=ks[i+1][0]){a=ks[i];b=ks[i+1];break}let p=b[0]===a[0]?1:(t-a[0])/(b[0]-a[0]);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const A=a[1],B=b[1],o0=A.o??1,o1=B.o??A.o??1,x0=A.x??0,x1=B.x??A.x??0,y0=A.y??0,y1=B.y??A.y??0,s0=A.s??1,s1=B.s??A.s??1;el.style.opacity=o0+(o1-o0)*p;el.style.transform=`translate(${x0+(x1-x0)*p}px,${y0+(y1-y0)*p}px) scale(${s0+(s1-s0)*p})`;}}
+function fit(){E('stage').style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`}
+addEventListener('resize',fit);
+function tick(n){if(S.play){S.t=(n-T0)/1000;if(S.t>=TOTAL){S.t=TOTAL;S.play=false}}r(S.t);const sb=E('sub');if(S.subs){sb.classList.remove('off');let c='';for(const[a,b,x]of NARR)if(S.t>=a&&S.t<=b){c=x;break}sb.firstElementChild.textContent=c;sb.style.opacity=c?1:0}else sb.classList.add('off');requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){S.play=!S.play;if(S.play)T0=performance.now()-S.t*1000;e.preventDefault()}if(k==='r'){S.t=0;S.play=true;T0=performance.now()}if(k==='s')S.subs=!S.subs;if(k==='f'){const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen()}});
+(function(){fit();const q=new URLSearchParams(location.search);S.subs=q.get('subs')==='1';if(q.get('t')!==null){S.t=parseFloat(q.get('t'));if(q.get('pause')==='1')S.play=false;T0=performance.now()-S.t*1000}r(S.t);requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>

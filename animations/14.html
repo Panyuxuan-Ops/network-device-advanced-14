@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>EP14 双边界回灌与 route-policy</title>
+<style>
+:root{--bg:#0E1621;--p:#151F2C;--p2:#1B2836;--ln:#26374A;--ink:#E8EEF5;--dim:#8FA0B3;--cy:#35C4B5;--am:#F5A524;--rd:#E5443B;--bl:#4C8DFF}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#05080C;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;cursor:none}
+#stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;transform-origin:center;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#hd{position:absolute;left:64px;top:26px;font-size:20px;color:var(--cy);letter-spacing:.2em}
+#ht{position:absolute;left:64px;top:58px;font-size:34px;font-weight:700}
+.dev{position:absolute;background:var(--p2);border:1px solid var(--ln);border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;gap:2px;z-index:5}
+.dev .n{font-size:21px;font-weight:600}.dev .s{font-size:14px;color:var(--dim)}
+.box{position:absolute;background:var(--p);border:1px solid var(--ln);border-radius:14px;z-index:2;padding:18px 22px}
+.chip{position:absolute;padding:8px 14px;border-radius:10px;font-size:20px;font-weight:600;background:var(--p);border:1px solid var(--ln);z-index:6;white-space:nowrap}
+.cy{color:var(--cy);border-color:#2A6E68}.am{color:var(--am);border-color:#7A5A18}.rd{color:var(--rd);border-color:#6E2A28}.bl{color:var(--bl);border-color:#2C4C86}
+.prop{position:absolute;left:110px;top:150px;width:1700px;font-size:27px;line-height:1.5;color:var(--am);font-weight:600;z-index:8}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:4;pointer-events:none}
+.ln2{fill:none;stroke:#42586E;stroke-width:3}
+.rd2{fill:none;stroke:var(--rd);stroke-width:5;stroke-dasharray:10 8}
+#sub{position:absolute;left:0;right:0;bottom:58px;text-align:center;font-size:38px;color:#F2F6FA;z-index:20}
+#sub span{background:rgba(6,10,16,.55);padding:6px 18px;border-radius:10px}
+#sub.off{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hd">第 14 集　·　双边界回灌</div>
+  <div id="ht">一个 tag，挡住一个圈</div>
+
+  <div id="prop" class="prop">双边界双向重分布会把已注入对端的前缀再回灌本域，形成次优或环路；route-policy 匹配前缀打 tag、只放行指定 tag，可消除回灌。</div>
+
+  <div id="domO" class="box" style="left:120px;top:280px;width:600px;height:300px;border-color:#7A5A18">
+    <div style="font-size:22px;color:var(--am);font-weight:600">OSPF 域</div>
+    <div style="font-size:22px;margin-top:18px;color:var(--ink)">AR1　1.1.1.1</div>
+  </div>
+  <div id="domI" class="box" style="left:1200px;top:280px;width:600px;height:300px;border-color:#2A6E68">
+    <div style="font-size:22px;color:var(--cy);font-weight:600">IS-IS 域</div>
+    <div style="font-size:22px;margin-top:18px;color:var(--ink)">AR4　4.4.4.4</div>
+    <div style="font-size:22px;margin-top:8px;color:var(--ink)">AR5　5.5.5.5</div>
+  </div>
+  <div id="b1" class="dev" style="left:800px;top:240px;width:230px;height:84px"><div class="n">AR2</div><div class="s">边界</div></div>
+  <div id="b2" class="dev" style="left:800px;top:520px;width:230px;height:84px"><div class="n">AR3</div><div class="s">边界</div></div>
+
+  <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+    <path id="w1" class="ln2" d="M720 340 L830 280"/>
+    <path id="w2" class="ln2" d="M1030 280 L1200 350"/>
+    <path id="w3" class="ln2" d="M720 520 L830 580"/>
+    <path id="w4" class="ln2" d="M1030 580 L1200 520"/>
+    <path id="loop" class="rd2" d="M800 280 L1050 420 L800 580 L560 420 Z" style="opacity:0"/>
+  </svg>
+
+  <div id="cTag" class="chip am" style="left:520px;top:700px;font-size:19px">route-policy：匹配前缀 → 打 tag 100</div>
+  <div id="cFilt" class="chip cy" style="left:1010px;top:700px;font-size:19px">引入时：只放行“没有 tag”的</div>
+  <div id="cNoTag" class="chip rd" style="left:1010px;top:760px;font-size:19px">带 tag 的，不再引回去</div>
+
+  <div id="s4a" class="chip rd" style="left:520px;top:700px;font-size:19px">只改一处：去掉 tag 过滤</div>
+  <div id="s4b" class="chip rd" style="left:1010px;top:700px;font-size:19px">回灌重新出现</div>
+  <div id="s4c" class="chip rd" style="left:1010px;top:760px;font-size:19px">同一个前缀绕一圈，回来了</div>
+
+  <div id="s5a" class="box" style="left:120px;top:250px;width:800px;height:240px;border-color:#6E2A28">
+    <div style="font-size:24px;color:var(--rd);font-weight:600">去掉 tag 过滤</div>
+    <div style="font-size:25px;margin-top:24px;color:var(--ink)">前缀在两张表间来回绕</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">可能形成环路</div>
+  </div>
+  <div id="s5b" class="box" style="left:1000px;top:250px;width:800px;height:240px;border-color:#2A6E68">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">保留 tag 过滤</div>
+    <div style="font-size:25px;margin-top:24px;color:var(--ink)">带回灌的路径被挡掉</div>
+    <div style="font-size:22px;margin-top:12px;color:var(--dim)">路径唯一</div>
+  </div>
+
+  <div id="s6a" class="box" style="left:120px;top:270px;width:800px;height:210px">
+    <div style="font-size:24px;color:var(--cy);font-weight:600">tag 的作用</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">给 route-policy 一个把手</div>
+  </div>
+  <div id="s6b" class="box" style="left:1000px;top:270px;width:800px;height:210px;border-color:#7A5A18">
+    <div style="font-size:24px;color:var(--am);font-weight:600">边界</div>
+    <div style="font-size:24px;margin-top:22px;color:var(--ink)">tag 只是本地记号，两边要约定同一套</div>
+  </div>
+  <div id="s6c" class="chip am" style="left:120px;top:560px;font-size:22px">下一集：一张图，一个新问题</div>
+
+  <div id="sub" class="off"><span></span></div>
+</div>
+<script>
+const TOTAL=220.0;
+const E=id=>document.getElementById(id),TR=[],track=(i,k)=>TR.push([E(i),k]);
+track('prop',[[6.0,{o:0}],[6.8,{o:1}],[28.6,{o:1}],[29.2,{o:0}],[98.5,{o:0}],[99.3,{o:1}],[105.0,{o:1}],[105.6,{o:0}],[196.5,{o:0}],[197.3,{o:1}],[217.0,{o:1}]]);
+['domO','domI','b1','b2'].forEach((id,i)=>track(id,[[6.2+i*0.2,{o:0,y:12}],[7.4+i*0.2,{o:1,y:0}],[155.0,{o:1}],[155.6,{o:0}]]));
+['w1','w2','w3','w4'].forEach((id,i)=>track(id,[[8.2+i*0.12,{o:0}],[9.0+i*0.12,{o:.75}],[155.0,{o:.75}],[155.6,{o:0}]]));
+track('loop',[[63.9,{o:0}],[64.9,{o:.9}],[84.0,{o:.9}],[84.6,{o:0}],[112.9,{o:0}],[113.9,{o:.9}],[155.0,{o:.9}],[155.6,{o:0}]]);
+track('cTag',[[77.9,{o:0,y:8}],[78.7,{o:1,y:0}],[112.5,{o:1}],[113.1,{o:0}]]);
+track('cFilt',[[84.9,{o:0}],[85.7,{o:1}],[112.5,{o:1}],[113.1,{o:0}]]);
+track('cNoTag',[[91.9,{o:0}],[92.7,{o:1}],[112.5,{o:1}],[113.1,{o:0}]]);
+track('s4a',[[112.9,{o:0,s:.94}],[113.7,{o:1,s:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('s4b',[[119.9,{o:0}],[120.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('s4c',[[126.9,{o:0}],[127.7,{o:1}],[155.0,{o:1}],[155.6,{o:0}]]);
+track('s5a',[[161.9,{o:0,x:16}],[162.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s5b',[[161.9,{o:0,x:-16}],[162.8,{o:1,x:0}],[189.0,{o:1}],[189.6,{o:0}]]);
+track('s6a',[[189.9,{o:0,y:14}],[190.7,{o:1,y:0}],[217.0,{o:1}]]);
+track('s6b',[[196.9,{o:0,y:14}],[197.7,{o:1,y:0}],[217.0,{o:1}]]);
+track('s6c',[[210.9,{o:0,y:8}],[211.7,{o:1,y:0}],[217.0,{o:1}]]);
+
+const NARR=[
+ [6.5,11.2,'上一集：双向重分布，两张表互相学。'],
+ [11.6,16.4,'可边界不止一个：AR2 和 AR3 都在引入。'],
+ [16.8,22.2,'同一条前缀，就可能引过去、又引回来。'],
+ [22.6,29.0,'命题：双边界双向重分布会把已注入对端的前缀再回灌本域，形成次优或环路；route-policy 匹配前缀打 tag、只放行指定 tag，可消除回灌。'],
+ [29.4,35.5,'看回灌怎么发生的。'],
+ [35.9,42.5,'AR2 把 OSPF 的 1.1.1.1 引进 IS-IS。'],
+ [42.9,49.5,'AR3 在 IS-IS 里也看到了这条前缀。'],
+ [49.9,56.5,'AR3 再把 IS-IS 的前缀引回 OSPF。'],
+ [56.9,63.5,'于是 1.1.1.1 又从 IS-IS 回到了 OSPF。'],
+ [63.9,70.5,'成了一个圈。'],
+ [70.9,77.5,'路由优先级一比较，就可能选中回灌的那条。'],
+ [77.9,84.5,'所以要给它打记号：tag。'],
+ [84.9,91.5,'route-policy 匹配前缀，打 tag 100。'],
+ [91.9,98.5,'引入到对端时，只放行没有 tag 的。'],
+ [98.9,105.5,'带着 tag 的，不再引回去。'],
+ [105.9,112.5,'命题再说一遍：tag 过滤挡掉回灌。'],
+ [112.9,119.5,'现在改一个条件：把 tag 过滤去掉。'],
+ [119.9,126.5,'回灌重新出现，圈又回来了。'],
+ [126.9,133.5,'分屏：无过滤一圈，过滤后路径唯一。'],
+ [133.9,140.5,'所以 tag 不改路由，它只是给 route-policy 一个把手。'],
+ [140.9,147.5,'边界：tag 要两端约定一致，否则过滤不上。'],
+ [147.9,154.5,'回头看：AR2、AR3 双向引入，加 tag 过滤。'],
+ [154.9,161.5,'路径唯一，路由优先级就能按本地策略来选。'],
+ [161.9,168.5,'所以双边界必须防回灌。'],
+ [168.9,175.5,'否则一条前缀会在两个域之间来回绕。'],
+ [175.9,182.5,'边界：tag 只是本地记号，两边要约定同一套。'],
+ [182.9,189.5,'命题收束：双边界双向重分布会回灌成次优或环路；tag 加 route-policy 能挡住它。'],
+ [189.9,196.5,'回灌不是路由错了，是引入没记住它来过。'],
+ [196.9,203.5,'一个 tag，就是一个记号。'],
+ [203.9,210.5,'记号一对，就不再绕圈。'],
+ [210.9,217.5,'下一集：一张图，一个新问题。']
+];
+const S={t:0,play:true,subs:false};let T0=performance.now();
+function r(t){for(const[el,ks]of TR){if(!el)continue;let a=ks[0],b=ks[0];if(t<=ks[0][0])a=b=ks[0];else if(t>=ks[ks.length-1][0])a=b=ks[ks.length-1];else for(let i=0;i<ks.length-1;i++)if(t>=ks[i][0]&&t<=ks[i+1][0]){a=ks[i];b=ks[i+1];break}let p=b[0]===a[0]?1:(t-a[0])/(b[0]-a[0]);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const A=a[1],B=b[1],o0=A.o??1,o1=B.o??A.o??1,x0=A.x??0,x1=B.x??A.x??0,y0=A.y??0,y1=B.y??A.y??0,s0=A.s??1,s1=B.s??A.s??1;el.style.opacity=o0+(o1-o0)*p;el.style.transform=`translate(${x0+(x1-x0)*p}px,${y0+(y1-y0)*p}px) scale(${s0+(s1-s0)*p})`;}}
+function fit(){E('stage').style.transform=`scale(${Math.min(innerWidth/1920,innerHeight/1080)})`}
+addEventListener('resize',fit);
+function tick(n){if(S.play){S.t=(n-T0)/1000;if(S.t>=TOTAL){S.t=TOTAL;S.play=false}}r(S.t);const sb=E('sub');if(S.subs){sb.classList.remove('off');let c='';for(const[a,b,x]of NARR)if(S.t>=a&&S.t<=b){c=x;break}sb.firstElementChild.textContent=c;sb.style.opacity=c?1:0}else sb.classList.add('off');requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){S.play=!S.play;if(S.play)T0=performance.now()-S.t*1000;e.preventDefault()}if(k==='r'){S.t=0;S.play=true;T0=performance.now()}if(k==='s')S.subs=!S.subs;if(k==='f'){const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen()}});
+(function(){fit();const q=new URLSearchParams(location.search);S.subs=q.get('subs')==='1';if(q.get('t')!==null){S.t=parseFloat(q.get('t'));if(q.get('pause')==='1')S.play=false;T0=performance.now()-S.t*1000}r(S.t);requestAnimationFrame(tick)})();
+</script>
+</body>
+</html>
