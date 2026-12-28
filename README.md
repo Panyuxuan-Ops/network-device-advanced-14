@@ -3,6 +3,10 @@
 > 毕业设计配套教学网站：把 14 段教学视频、14 条可反驳命题、14 个唯一条件反证和 42 道随堂练习组织成一套翻页式学习流程。
 >
 > **零依赖、零构建、纯静态**：无需 npm、无需框架、无第三方 CDN；双击 `index.html` 即可运行。
+>
+> 🌐 在线地址：**https://panyuxuan-ops.github.io/network-device-advanced-14/**
+>
+> 📦 仓库地址：https://github.com/Panyuxuan-Ops/network-device-advanced-14
 
 ---
 
